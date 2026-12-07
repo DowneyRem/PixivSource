@@ -3,17 +3,23 @@
 <div align="center">
 <img width="256" src="doc/zh-CN/pic/BookSourcePixiv.png" alt="Pixiv BookSource"/>
 
-## 🅿️ [开源阅读](https://github.com/Luoyacheng/legado-E) Pixiv 书源
-### 🏠 [书源官网](https://pixivsource.pages.dev) 📖 [使用指南](https://pixivsource.pages.dev/BetterExperience) ✈️ 频道 [@PixivSource](https://t.me/PixivSource)
-### ☕️ [Pixiv 书源项目 打赏名单](https://pixivsource.pages.dev/Sponsor)
+## 开源阅读 Pixiv 书源
+[![Android](https://img.shields.io/badge/Android-开源阅读-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://pixivsource.pages.dev/Download)
+[![iOS](https://img.shields.io/badge/iOS-轻悦时光-000000?style=for-the-badge&logo=apple&logoColor=white)](https://www.qread.xyz)
+[![HarmonyOS](https://img.shields.io/badge/HarmonyOS-轻悦时光-0A59F7?style=for-the-badge&logo=harmonyos&logoColor=white)](https://appgallery.huawei.com/app/detail?id=com.q9uo11.nread)
+
+[![Windows](https://img.shields.io/badge/Windows-轻悦时光-0078D4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40MDZ2MTEuNDA2SDBWMG0xMi41OTQgMEgyNHYxMS40MDZIMTIuNTk0VjBNMCAxMi41OTRoMTEuNDA2VjI0SDBWMTIuNTk0bTEyLjU5NCAwSDI0VjI0SDEyLjU5NFYxMi41OTQiLz48L3N2Zz4=)](http://down.qread.xyz)
+[![MacOS](https://img.shields.io/badge/macOS-轻悦时光-000000?style=for-the-badge&logo=apple&logoColor=white)](http://down.qread.xyz)
+
+### 🏠 [书源官网](https://pixivsource.pages.dev) ✈ [Telegram](https://t.me/PixivSource) ☕️ [打赏名单](https://pixivsource.pages.dev/Sponsor)
 </div>
 
 
-## ✨ [臻享阅读：最好的 Pixiv 第三方小说阅读器——开源阅读 + Pixiv 书源](https://pixivsource.pages.dev/BetterExperience)
-## ⚡️ [快速开始](https://pixivsource.pages.dev/QuickStart)：[下载阅读](https://pixivsource.pages.dev/QuickStart#Download)➡️[导入书源](https://pixivsource.pages.dev/QuickStart#ImportSources)➡️[登录账号](https://pixivsource.pages.dev/QuickStart#LoginAccount)➡️[阅读设置](https://pixivsource.pages.dev/QuickStart#LegadoSettings)➡️[开始使用](https://pixivsource.pages.dev/Pixiv#All)
+## ✨ [使用指南：最好的 Pixiv 第三方小说阅读器——开源阅读 + Pixiv 书源](https://pixivsource.pages.dev/BetterExperience)
+## ⚡️ [快速开始](https://pixivsource.pages.dev/QuickStart)：[下载阅读](https://pixivsource.pages.dev/QuickStart#Download)⇒[导入书源](https://pixivsource.pages.dev/QuickStart#ImportSources)⇒[登录账号](https://pixivsource.pages.dev/QuickStart#LoginAccount)⇒[阅读设置](https://pixivsource.pages.dev/QuickStart#LegadoSettings)⇒[开始使用](https://pixivsource.pages.dev/Pixiv#All)
 
 
-## 📖 书源功能 `.JSON` || `.JS` 书源详见 [bookSourceJS](src/bookSourceJS)
+## 📖 书源功能 `.JSON` | `.JS` 书源详见 [bookSourceJS](src/bookSourceJS)
 | 书源    | 状态 | 支持 Ｐ站 特性 | 实现 阅读 功能 |
 | ------ | --- | ------------ | ----------- |
 | Pixiv  | ✅ | ✅ 单篇 ✅ 系列 ✅ 插图 | ✅ 搜索 ✅ 发现 ✅ 添加网址 |
@@ -100,7 +106,7 @@
   <td> 4️⃣ <a href="https://pixivsource.pages.dev">Pixiv 书源 官网</a></td>
   <td rowspan="2"> ✅ 快速导入<br>📖 阅读资源</td>
 </tr>
-<tr><td> 5️⃣ <a href="https://pixivsource.pages.dev/Import">一键导入</a></td>
+<tr><td> 5️⃣ <a href="https://pixivsource.pages.dev/Import">一键导入</a></td></tr>
 
 <tr>
   <td> 6️⃣ <a href="https://furrygames.top/zh-cn/list.html">兽人控游戏索引</a></td>
@@ -167,7 +173,7 @@
 2. 使用书源造成的一切损失均由【书源使用者】自行承担
 </details>
 
-<details><summary> ✈️ 社群链接 </summary>
+<details><summary> ✈ 社群链接 </summary>
 
 ### 相关社群
 | 频道 & 群组 | 备注           |

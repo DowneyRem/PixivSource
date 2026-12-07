@@ -3,14 +3,18 @@
 <div align="center">
 <img width="256" src="doc/zh-TW/pic/BookSourcePixiv.png" alt="Pixiv BookSource"/>
 
-## 🅿️ [開源閱讀](https://github.com/Luoyacheng/legado-E) Pixiv 書源
-### 🏠 [書源官網](https://pixivsource.pages.dev) 📖 [使用指南](https://pixivsource.pages.dev/zh-TW/BetterExperience) ✈️ 頻道 [@PixivSource](https://t.me/PixivSource)
-### ☕️ [Pixiv 書源專案 打賞名單](https://pixivsource.pages.dev/zh-TW/Sponsor)
+## 開源閱讀 Pixiv 書源
+[![Android](https://img.shields.io/badge/Android-開源閱讀-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://pixivsource.pages.dev/Download)
+[![iOS](https://img.shields.io/badge/iOS-輕閲時光-000000?style=for-the-badge&logo=apple&logoColor=white)](https://www.qread.xyz)
+[![Windows](https://img.shields.io/badge/Windows-輕閲時光-0078D4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40MDZ2MTEuNDA2SDBWMG0xMi41OTQgMEgyNHYxMS40MDZIMTIuNTk0VjBNMCAxMi41OTRoMTEuNDA2VjI0SDBWMTIuNTk0bTEyLjU5NCAwSDI0VjI0SDEyLjU5NFYxMi41OTQiLz48L3N2Zz4=)](http://down.qread.xyz)
+[![MacOS](https://img.shields.io/badge/macOS-輕閲時光-000000?style=for-the-badge&logo=apple&logoColor=white)](http://down.qread.xyz)
+
+### 🏠 [書源官網](https://pixivsource.pages.dev) ✈️ [Telegram](https://t.me/PixivSource) ☕️ [打賞名單](https://pixivsource.pages.dev/zh-TW/Sponsor)
 </div>
 
 
-## ✨ [臻享閱讀：最好的 Pixiv 第三方小說閱讀器——開源閱讀 + Pixiv 書源](https://pixivsource.pages.dev/zh-TW/BetterExperience)
-## ⚡️ [快速開始](https://pixivsource.pages.dev/zh-TW/QuickStart)：[下載閱讀](https://pixivsource.pages.dev/zh-TW/QuickStart#Download)➡️[匯入書源](https://pixivsource.pages.dev/zh-TW/QuickStart#ImportSources)➡️[登入賬號](https://pixivsource.pages.dev/zh-TW/QuickStart#LoginAccount)➡️[閱讀設定](https://pixivsource.pages.dev/zh-TW/QuickStart#LegadoSettings)➡️[開始使用](https://pixivsource.pages.dev/zh-TW/Pixiv#All)
+## ✨ [使用指南：最好的 Pixiv 第三方小說閱讀器——開源閱讀 + Pixiv 書源](https://pixivsource.pages.dev/zh-TW/BetterExperience)
+## ⚡️ [快速開始](https://pixivsource.pages.dev/zh-TW/QuickStart)：[下載閱讀](https://pixivsource.pages.dev/zh-TW/QuickStart#Download)⇒[匯入書源](https://pixivsource.pages.dev/zh-TW/QuickStart#ImportSources)⇒[登入賬號](https://pixivsource.pages.dev/zh-TW/QuickStart#LoginAccount)⇒[閱讀設定](https://pixivsource.pages.dev/zh-TW/QuickStart#LegadoSettings)⇒[開始使用](https://pixivsource.pages.dev/zh-TW/Pixiv#All)
 
 
 ## 📖 書源功能 
@@ -83,7 +87,7 @@
   <td><a href="https://pixivsource.pages.dev"> 4️⃣ Pixiv 書源 官網</a></td>
   <td rowspan="2"> ✅ 快速匯入<br>📖 閱讀資源</td>
 </tr>
-<tr><td><a href="https://pixivsource.pages.dev/Import"> 5️⃣ 一鍵匯入</a></td>
+<tr><td><a href="https://pixivsource.pages.dev/Import"> 5️⃣ 一鍵匯入</a></td></tr>
 
 <tr>
   <td><a href="https://furrygames.top/zh-cn/list.html"> 6️⃣ 獸人控遊戲索引</a></td>

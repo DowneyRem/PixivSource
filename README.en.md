@@ -3,12 +3,15 @@
 <div align="center">
 <img width="256" src="doc/zh-CN/pic/BookSourcePixiv.png" alt="Pixiv BookSource"/>
 
-## 🅿️ PixivSource — Read Pixiv Novels Properly
-### The best third-party novel reader for Pixiv
-#### Powered by [Legado](https://github.com/Luoyacheng/legado-E) + PixivSource
+## PixivSource for Legado
+[![Android](https://img.shields.io/badge/Android-开源阅读-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://pixivsource.pages.dev/Download)
+[![iOS](https://img.shields.io/badge/iOS-轻悦时光-000000?style=for-the-badge&logo=apple&logoColor=white)](https://www.qread.xyz)
+[![Windows](https://img.shields.io/badge/Windows-轻悦时光-0078D4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40MDZ2MTEuNDA2SDBWMG0xMi41OTQgMEgyNHYxMS40MDZIMTIuNTk0VjBNMCAxMi41OTRoMTEuNDA2VjI0SDBWMTIuNTk0bTEyLjU5NCAwSDI0VjI0SDEyLjU5NFYxMi41OTQiLz48L3N2Zz4=)](http://down.qread.xyz)
+[![MacOS](https://img.shields.io/badge/macOS-轻悦时光-000000?style=for-the-badge&logo=apple&logoColor=white)](http://down.qread.xyz)
 
-🏠 [Website](https://pixivsource.pages.dev) ⚡️ [Quick Start](https://pixivsource.pages.dev/QuickStart) ✈️ [Telegram @PixivSource](https://t.me/PixivSource)
+### 🏠 [Home](https://pixivsource.pages.dev) ⚡️ [Quick Start](https://pixivsource.pages.dev/QuickStart) ✈️ [Telegram @PixivSource](https://t.me/PixivSource)
 </div>
+
 
 ## What is this?
 **PixivSource** is a BookSource plugin for [Legado](https://github.com/Luoyacheng/legado-E), an open-source reader app for Android. It fetches and reformats Pixiv novels, providing a premium reading experience for free.
@@ -27,7 +30,7 @@
 | Ad-free | 💰 Premium | 🆓 Free |
 
 
-## ⚡️ [Quick Start](https://pixivsource.pages.dev/en/QuickStart)➡️[Download App](https://pixivsource.pages.dev/en/QuickStart#Download)➡️[Import Sources](https://pixivsource.pages.dev/en/QuickStart#ImportSources)➡️[Source Setup](https://pixivsource.pages.dev/en/QuickStart#BookSourceSet)➡️[App Settings](https://pixivsource.pages.dev/en/QuickStart#LegadoSettings)➡️[Add Novels](https://pixivsource.pages.dev/QuickStart#AddNovels)
+## ⚡️ [Quick Start](https://pixivsource.pages.dev/en/QuickStart)⇒[Download App](https://pixivsource.pages.dev/en/QuickStart#Download)⇒[Import Sources](https://pixivsource.pages.dev/en/QuickStart#ImportSources)⇒[Source Setup](https://pixivsource.pages.dev/en/QuickStart#BookSourceSet)⇒[App Settings](https://pixivsource.pages.dev/en/QuickStart#LegadoSettings)⇒[Add Novels](https://pixivsource.pages.dev/QuickStart#AddNovels)
 
 
 ## ⚖️ Legal & Disclaimer
@@ -35,6 +38,7 @@
 2. All novel content is served directly from Pixiv; copyright belongs to the original authors.
 3. Reading via Legado is equivalent to using a web browser.
 4. Users are responsible for their own use of this tool.
+
 
 ## 📢 Acknowledgements
 - [Legado 3.0](https://github.com/gedoor/legado) for providing the software platform
