@@ -7,7 +7,20 @@ on:
       - "test*"
     tags:
       - '[0-9]*'   # 只要是以数字开头的 Tag 都触发 Release
+    # 只有书源的构建输入变动才跑构建；文档 / 订阅源 / 其他源码改动不触发
+    # （tag 推送不受 paths 限制，打 Tag 时必定构建并发布 Release）
+    paths:
+      - "src/bookSource/**"
+      - "scripts/BuildBookSource.ts"
+      - "package.json"
+      - ".github/workflows/BuildRelease.yml"
   pull_request:
+    paths:
+      - "src/bookSource/**"
+      - "scripts/BuildBookSource.ts"
+      - "scripts/bookSource.json"
+      - "package.json"
+      - ".github/workflows/BuildRelease.yml"
   workflow_dispatch:
 
 permissions:

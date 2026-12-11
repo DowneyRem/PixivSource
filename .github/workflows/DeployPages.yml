@@ -3,6 +3,12 @@ name: Deploy VitePress
 on:
   push:
     branches: [main]
+    # 只有文档站内容 / 构建依赖变动才重新部署；书源 JSON、src 源码等改动不触发
+    paths:
+      - "doc/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/DeployPages.yml"
   workflow_dispatch:
 
 permissions:
