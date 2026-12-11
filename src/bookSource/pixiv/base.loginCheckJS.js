@@ -515,8 +515,8 @@ function publicFunc() {
     u.getUserNovelsById = function(resp) {
         let novels = [], seriesIds = []
         // 获取系列小说，与 util.handNovels 系列详情兼容
-        if (resp.novelSeries.length >= 1) {
-            resp.novelSeries.forEach(novel =>{
+        if (resp.novelSeries.length >= 1 && util.settings.COMBINE_NOVELS) {
+            resp.novelSeries.forEach(novel => {
                 seriesIds.push(novel.id)
                 novel.textCount = novel.publishedTotalCharacterCount
                 novel.description = novel.caption
