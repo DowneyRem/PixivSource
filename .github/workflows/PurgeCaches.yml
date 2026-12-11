@@ -1,72 +1,83 @@
-name: Purge Caches
+name: Purge Cache
+
+# 发布链路：
+#   书源 / 订阅源等 JSON 推到 main 后，外部通过
+#   cdn.jsdelivr.net/gh/<owner>/<repo>@main/<file> 读取。
+# jsDelivr 会缓存分支文件，数据更新后由这里主动清理，避免继续读到旧书源。
 
 on:
   push:
-    branches:
-      - main
-    tags:
-      - "[0-9]+"
+    branches: [ main ]
+    # 只有会对外发布的 JSON 变动才清缓存；src/ 模板、package.json 等改动不触发
     paths:
-      - "**.json"
-  release:
-    types: [created, edited, published]
+      - pixiv.json
+      - linpx.json
+      - normal.json
+      - btsrk.json
+      - books.json
+      - import.json
+      - pixivToc.json
   workflow_dispatch:
 
+# 只发 HTTP 请求，不写仓库
+permissions:
+  contents: read
+
+# 连推时同一文件的 purge 请求排队，避免并发清理时 jsDelivr 返回 pending；
+# 不同文件用不同组，互不阻塞
 jobs:
-  purgeCache:
-    name: Purge Jsdelivr Cache
+  purge:
+    name: Purge ${{ matrix.name }} (${{ matrix.file }})
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: purge-jsdelivr-${{ matrix.file }}
+      cancel-in-progress: false
+    strategy:
+      # 一个文件失败不影响另一个文件继续清理
+      fail-fast: false
+      matrix:
+        include:
+          - file: pixiv.json
+            name: Pixiv 书源
+          - file: linpx.json
+            name: Linpx 书源
+          - file: normal.json
+            name: 通用书源
+          - file: btsrk.json
+            name: BTSRK 订阅源
+          - file: books.json
+            name: Books 订阅源
+          - file: import.json
+            name: Import 订阅源
+          - file: pixivToc.json
+            name: Pixiv 目录规则
     steps:
-      - name: Purge Pixiv Cache
+      - name: Purge ${{ matrix.file }}
+        env:
+          REPO: ${{ github.repository }}
+          FILE: ${{ matrix.file }}
+          LABEL: ${{ matrix.name }}
+          # 公开数据固定在 main；workflow_dispatch 选别的分支时也清 main
+          REF: main
         run: |
-          result=$(curl -s https://purge.jsdelivr.net/gh/${{github.repository_owner}}/PixivSource@main/pixiv.json)
-          if echo $result |grep -q 'finished'; then
-            echo "Pixiv 书源 jsdelivr 缓存更新成功"
-          else
-            echo $result
-          fi
-
-      - name: Purge Linpx Cache
-        run: |
-          result=$(curl -s https://purge.jsdelivr.net/gh/${{github.repository_owner}}/PixivSource@main/linpx.json)
-          if echo $result |grep -q 'finished'; then
-            echo "Linpx 书源 jsdelivr 缓存更新成功"
-          else
-            echo $result
-          fi
-
-      - name: Purge BTSRK Cache
-        run: |
-          result=$(curl -s https://purge.jsdelivr.net/gh/${{github.repository_owner}}/PixivSource@main/btsrk.json)
-          if echo $result |grep -q 'finished'; then
-            echo "BTSRK 订阅源 jsdelivr 缓存更新成功"
-          else
-            echo $result
-          fi
-
-      - name: Purge Books Cache
-        run: |
-          result=$(curl -s https://purge.jsdelivr.net/gh/${{github.repository_owner}}/PixivSource@main/books.json)
-          if echo $result |grep -q 'finished'; then
-            echo "Books 订阅源 jsdelivr 缓存更新成功"
-          else
-            echo $result
-          fi
-
-      - name: Purge Import Cache
-        run: |
-          result=$(curl -s https://purge.jsdelivr.net/gh/${{github.repository_owner}}/PixivSource@main/import.json)
-          if echo $result |grep -q 'finished'; then
-            echo "Import 订阅源 jsdelivr 缓存更新成功"
-          else
-            echo $result
-          fi
-
-      - name: Purge Normal Cache
-        run: |
-          result=$(curl -s https://purge.jsdelivr.net/gh/${{github.repository_owner}}/PixivSource@main/normal.json)
-          if echo $result |grep -q 'finished'; then
-            echo "Normal 书源 jsdelivr 缓存更新成功"
-          else
-            echo $result
-          fi
+          set -Eeuo pipefail
+          url="https://purge.jsdelivr.net/gh/${REPO}@${REF}/${FILE}"
+          echo "清理 ${LABEL} 缓存：${url}"
+          for attempt in 1 2 3 4 5; do
+            body=$(curl -sS --max-time 30 "$url" || true)
+            # 成功响应形如 {"id":"...","status":"finished","paths":{...}}
+            # pending = 仍在处理，等几秒重试
+            if grep -Eq '"status"[[:space:]]*:[[:space:]]*"finished"' <<<"$body"; then
+              # throttled = 被 jsDelivr 限流，清理已排队但生效会延迟
+              if grep -Eq '"throttled"[[:space:]]*:[[:space:]]*true' <<<"$body"; then
+                echo "⚠️ ${LABEL}（${FILE}）被 jsDelivr 限流，清理已排队，生效可能延迟"
+              fi
+              echo "✅ ${LABEL}（${FILE}）缓存清理成功"
+              exit 0
+            fi
+            echo "第 ${attempt} 次未完成，响应：${body:-<无响应>}"
+            sleep 5
+          done
+          echo "❌ ${LABEL}（${FILE}）缓存清理失败（jsDelivr 可能限流或仍 pending），可在 Actions 页手动重跑" >&2
+          exit 1
