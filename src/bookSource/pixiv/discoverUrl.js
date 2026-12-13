@@ -135,13 +135,21 @@ if (likeAuthors.size > 0) {
 // 兽人小说
 let furrynovels = [{"🦊 兽人小说 🦊": ""}]
 if (settings.SHOW_FURRY) {
-    let authorsListLinpx = getAjaxJson(urlLinpxAuthors())
-    const randomAuthors = authorsListLinpx
+    let furryAuthorMap = getFromCacheObject("furryAuthors")
+    if (!furryAuthorMap) {
+        let furryAuthors = (getAjaxJson(urlFurryAuthors())).authors
+        furryAuthorMap = Object.fromEntries(
+            Object.entries(furryAuthors).map(
+                ([authorId, author]) => [author.name, authorId])
+        )
+        putInCacheObject("furryAuthors", furryAuthorMap)
+    }
+    const randomAuthors = Object.entries(furryAuthorMap)
         .sort(() => Math.random() - 0.5)
         .slice(0, 5)
-    const randomObjects = randomAuthors.map(author => ({
-        [author.name]: urlUserAllWorks(author.id)
-    }))
+    const randomObjects = randomAuthors.map(
+        ([authorName, authorId]) => ({[authorName]: urlUserAllWorks(authorId)})
+    )
     furrynovels = furrynovels.concat(randomObjects)
 }
 
