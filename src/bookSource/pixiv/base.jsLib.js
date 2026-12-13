@@ -278,6 +278,9 @@ function urlSearchUser(userName, page, full) {
 function urlLinpxAuthors() {
     return "https://api.linpx.ink/fav/user/cache"
 }
+function urlFurryAuthors() {
+    return `https://cdn.jsdelivr.net/gh/DowneyRem/FurryReadingBot@main/data.example/furry_authors.json`
+}
 
 function urlCoverUrl(url) {
     const {java, cache} = this

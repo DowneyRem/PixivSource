@@ -1233,15 +1233,12 @@ function cleanCache(toast) {
 }
 
 function getFurryAuthors() {
-    cache.delete(urlLinpxAuthors())  // 删除缓存实时请求数据
-    let furryAuthorsMap = {}
-    let authorsListLinpx = getAjaxJson(urlLinpxAuthors())
-    authorsListLinpx.forEach(author => {
-        furryAuthorsMap[author.name] = author.id
-    })
-
-    // let authorsMapFurryReading = getAjaxJson("")
-    // furryAuthorsMap = Object.assign(furryAuthorsMap, authorsMapFurryReading)
+    cache.delete(urlFurryAuthors())
+    let authors = getAjaxJson(urlFurryAuthors()).authors
+    let furryAuthorsMap = Object.fromEntries(
+        Object.entries(authors).map(
+            ([authorId, info]) => [info.name, authorId])
+    )
     putInCacheObject("furryAuthors", furryAuthorsMap)
     return furryAuthorsMap
 }
@@ -1252,6 +1249,6 @@ function updatePixivAuthors() {
     if (!pixivAuthors) pixivAuthors = {}
     pixivAuthors = Object.assign(pixivAuthors, furryAuthors)
     putInCacheObject("pixivAuthors", pixivAuthors, cacheSaveSeconds)
-    sleepToast("\n🐺 兽人作者搜索优化 \n\n ✅ 已导入 Linpx 推荐作者", 1)
+    sleepToast("\n🐺 兽人作者\n\n ✅ 已导入 兽人作者 Pixiv ID", 1)
     return pixivAuthors
 }
