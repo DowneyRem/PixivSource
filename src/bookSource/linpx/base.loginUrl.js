@@ -278,3 +278,25 @@ function restoreData(data) {
     putInCacheObject("linpxSettings", data?.settings)
     try {source.refreshExplore()} catch (e) {}
 }
+
+
+function getFurryAuthors() {
+    cache.delete(urlFurryAuthors())
+    let authors = getAjaxJson(urlFurryAuthors()).authors
+    let furryAuthorsMap = Object.fromEntries(
+        Object.entries(authors).map(
+            ([authorId, info]) => [info.name, authorId])
+    )
+    putInCacheObject("furryAuthors", furryAuthorsMap)
+    return furryAuthorsMap
+}
+
+function updatePixivAuthors() {
+    let furryAuthors = getFurryAuthors()
+    let pixivAuthors = getFromCacheObject("pixivAuthors")
+    if (!pixivAuthors) pixivAuthors = {}
+    pixivAuthors = Object.assign(pixivAuthors, furryAuthors)
+    putInCacheObject("pixivAuthors", pixivAuthors, cacheSaveSeconds)
+    sleepToast("\n🐺 兽人作者\n\n ✅ 已导入 兽人作者 Pixiv ID", 1)
+    return pixivAuthors
+}

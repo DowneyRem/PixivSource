@@ -175,6 +175,9 @@ function urlUsersDetailed(uidList) {
 function urlUserFavorite() {
     return "https://api.linpx.ink/fav/user/cache"
 }
+function urlFurryAuthors() {
+    return `https://cdn.jsdelivr.net/gh/DowneyRem/FurryReadingBot@main/data.example/furry_authors.json`
+}
 
 function urlSearchNovel(novelName, page) {
     return `https://api.linpx.ink/pixiv/search/novel/${novelName}/cache?page=${page}`
