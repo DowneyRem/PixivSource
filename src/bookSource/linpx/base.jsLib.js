@@ -172,8 +172,12 @@ function urlUserDetailed(userId) {
 function urlUsersDetailed(uidList) {
     return `https://api.linpx.ink/pixiv/users/cache?${uidList.map(v => "ids[]=" + v).join("&")}`
 }
+
 function urlUserFavorite() {
     return "https://api.linpx.ink/fav/user/cache"
+}
+function urlUserContractedFront() {
+    return "https://api.linpx.ink/fav/user/cache?category=contracted&preview=true"
 }
 function urlFurryAuthors() {
     return `https://cdn.jsdelivr.net/gh/DowneyRem/FurryReadingBot@main/data.example/furry_authors.json`

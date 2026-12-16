@@ -16,6 +16,15 @@ let about = [
     {"💰 打赏": "https://pixivsource.pages.dev/Sponsor"},
 ]
 
+// 首页作者
+let frontNovels = [{"🏠 首页作者 🏠": ""}]
+if (settings.SHOW_FRONT) {
+    let homeAuthors = getAjaxJson(urlUserContractedFront())
+    homeAuthors.forEach(author => {
+        frontNovels.push({[author.name]: urlUserDetailed(author.id)})
+    })
+}
+
 // 兽人小说
 let furryNovels = [{"🦊 兽人小说 🦊": ""}]
 if (settings.SHOW_FURRY) {
@@ -42,7 +51,7 @@ if (settings.SHOW_FURRY) {
 
 // 添加发现
 if (settings.SHOW_ADULT) li = li.concat(novel)
-if (settings.SHOW_FURRY) li = li.concat(furrynovels)
+if (settings.SHOW_FRONT) li = li.concat(frontNovels)
 if (settings.SHOW_FURRY) li = li.concat(furryNovels)
 if (settings.SHOW_ABOUT) li = li.concat(about)
 
