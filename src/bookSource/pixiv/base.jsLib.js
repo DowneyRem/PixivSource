@@ -275,9 +275,6 @@ function urlSearchUser(userName, page, full) {
     return `https://www.pixiv.net/ajax/search/users?nick=${userName}&s_mode=${fullUrl}&i=1&p=${page}&lang=zh`
 }
 
-function urlLinpxAuthors() {
-    return "https://api.linpx.ink/fav/user/cache"
-}
 function urlFurryAuthors() {
     return `https://cdn.jsdelivr.net/gh/DowneyRem/FurryReadingBot@main/data.example/furry_authors.json`
 }
