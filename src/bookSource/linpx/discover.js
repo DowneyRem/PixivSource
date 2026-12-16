@@ -65,6 +65,20 @@ function handlerFollowLatest() {
     }
 }
 
+function handlerUserNovels() {
+    return () => {
+        const REQUEST_MAX_NOVELS = 24; let novels = []
+        let resp = JSON.parse(result)
+        let novelIds = resp.novels
+
+        for (let i = 0; i < novelIds.length; i += REQUEST_MAX_NOVELS) {
+            let chunk = novelIds.slice(i, i + REQUEST_MAX_NOVELS)
+            novels = novels.concat(getAjaxJson(urlNovelsDetailed(chunk)))
+        }
+        return util.formatNovels(util.handNovels(util.combineNovels(novels)))
+    }
+}
+
 function handlerRegexNovels() {
     return () => {
         let result = java.webView(null, "https://linpx.ink", null)
@@ -89,6 +103,9 @@ function handlerFactory() {
     }
     if (baseUrl.includes("/pixiv/novels/recent")) {
         return handlerFollowLatest()
+    }
+    if (baseUrl.includes("pixiv/user")) {
+        return handlerUserNovels()
     }
     if (baseUrl === "https://linpx.ink/") {
         return handlerRegexNovels()
