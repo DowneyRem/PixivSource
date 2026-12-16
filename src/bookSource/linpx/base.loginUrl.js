@@ -98,6 +98,7 @@ const novelSettingsName = Object.assign({},
 const discoverSettingsName = {
     "SHOW_ADULT": "🔞 默认发现",
     "SHOW_ABOUT": "📚 书源相关",
+    "SHOW_FURRY": "🦊 兽人小说",
 }
 const menuSettingsName = {
     "SHOW_DISCOVER": "⚙️ 发现设置",
@@ -193,6 +194,7 @@ function editSettings(settingKey) {
         } else {
             status = settings[settingKey] = true
         }
+        putInCacheObject("linpxSettings", settings)
         msg = `\n\n${settingsName[settingKey]}　${statusMsg(status)}`
     }
 

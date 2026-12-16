@@ -55,6 +55,10 @@ let discoverSetting = [
     {"🔍 当前发现": "showSettingsDiscover()" },
     {"🔞 🚫 默认发现": "editSettings('SHOW_ADULT')" },
     {"📚 🚫 书源相关": "editSettings('SHOW_ABOUT')" },
+
+    {"🦊 🚫 兽人小说": "editSettings('SHOW_FURRY')" },
+    {"🐺 兽人作者": "updatePixivAuthors()" },
+    {"⏹️ 占位按钮": "" },
 ]
 
 // 添加按钮
