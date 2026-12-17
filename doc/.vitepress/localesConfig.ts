@@ -30,7 +30,7 @@ export const localesConfig = {
         label: 'English',
         lang: 'en-US',
         link: '/en/',
-        title: "Pixiv Souse",
+        title: "Pixiv Source",
         description: "Pixiv BookSource for Legado 3.0",
         themeConfig: {
             nav: enNav,
