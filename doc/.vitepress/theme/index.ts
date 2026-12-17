@@ -1,8 +1,7 @@
 // .vitepress/theme/index.ts
 import DefaultTheme from "vitepress/theme"
 import "vitepress-markdown-timeline/dist/theme/index.css" // 引入时间线样式
-import giscusTalk from 'vitepress-plugin-comment-with-giscus'
-import { useData, useRoute } from 'vitepress'
+import { useRoute } from 'vitepress'
 
 import { h, watch } from "vue"
 import BackToTop from "./components/BackToTop.vue"
@@ -14,6 +13,7 @@ import DragonChat from './components/DragonChat.vue'
 import FriendLink from "./components/FriendLink.vue"
 import FriendLinkFooter from './components/FriendLinkFooter.vue'
 import FriendLinkFooterHome from './components/FriendLinkFooterHome.vue'
+import GiscusComments from './components/GiscusComments.vue'
 import HomeUnderline from "./components/HomeUnderline.vue"
 import ImportAction from "./components/ImportAction.vue"
 import ImportRedirect from "./components/ImportRedirect.vue"
@@ -23,16 +23,6 @@ import Sponsor from "./components/Sponsor.vue"
 import TeamGroups from "./components/TeamGroups.vue"
 import UpdateTime from "./components/UpdateTime.vue"
 import './style/index.css'
-
-/**
- * 生成 Giscus 讨论串键：格式与 pathname 映射一致，
- * 但让 /zh-TW/ 页面复用对应简体页面的讨论串。
- */
-const getGiscusDiscussionTerm = (pathname: string): string => {
-    const normalizedPathname = pathname.replace(/\/zh-TW(?=\/|$)/, '')
-    if (normalizedPathname.length < 2) return 'index'
-    return normalizedPathname.substring(1).replace(/\.\w+$/, '')
-}
 
 // 彩虹背景动画样式
 let homePageStyle: HTMLStyleElement | undefined
@@ -60,39 +50,10 @@ export default {
                 h(BackToTop),
                 h(DownToDiscuss)
             ]),
+            "doc-after": () => h(GiscusComments),
         })
     },
 
-    setup() {
-        // Get frontmatter and route
-        const { frontmatter } = useData()
-        const route = useRoute()
-
-        // giscus配置
-        giscusTalk({
-                repo: 'DowneyRem/PixivSource', //仓库
-                repoId: 'MDEwOlJlcG9zaXRvcnkzNTQyNDk4OTc=', //仓库ID
-                category: 'General', // 讨论分类
-                categoryId: 'DIC_kwDOFR1sqc4C0ryo', //讨论分类ID
-                mapping: 'specific',
-                get term() {
-                    return getGiscusDiscussionTerm(location.pathname)
-                },
-                inputPosition: 'bottom',
-                lang: 'zh-CN',
-                locales: {
-                    'zh-CN': 'zh-CN',
-                    'zh-TW': 'zh-CN',
-                    'en-US': 'en',
-                    'en': 'en'
-                },
-            },
-            {
-                frontmatter, route
-            },
-            true
-        )
-    },
     enhanceApp({app , router }) {
         app.component('DownloadCard', DownloadCard)
         app.component('DownloadList', DownloadList)
