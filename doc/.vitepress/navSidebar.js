@@ -178,7 +178,6 @@ export const twNav = [
     },
     {
         text: "📌 常用工具",
-        activeMatch: "/",
         items: [
             { text: "⬇️ 下載閱讀", link: "/zh-TW/Download" },
             { text: "🚀 一鍵匯入", link: "/zh-TW/Import" }
@@ -186,9 +185,8 @@ export const twNav = [
     },
     {
         text: "📚 書源指南",
-        activeMatch: "/",
         items: [
-            { text: "✨ 臻享閱讀", link: "/zh-TW/BetterExperience", activeMatch: "/" },
+            { text: "✨ 臻享閱讀", link: "/zh-TW/BetterExperience" },
             { text: "⚡️️️ 快速開始", link: "/zh-TW/QuickStart" },
             { text: "➕ 新增小說", link: "/zh-TW/AddNovels" },
             { text: "🅿️ Pixiv 書源", link: "/zh-TW/Pixiv" }
@@ -201,7 +199,7 @@ export const twNav = [
             { text: "🚀 匯入書源", link: "/zh-TW/ImportBookSource" },
             { text: "🚀 匯入訂閱", link: "/zh-TW/ImportRssSource" },
             { text: "📌 使用技巧", link: "/zh-TW/LegadoTips" },
-            { text: "💾 備份恢復", link: "/zh-TW/WebdavBackup", activeMatch: "/" },
+            { text: "💾 備份恢復", link: "/zh-TW/WebdavBackup" },
             { text: "☁️ 遠端書籍", link: "/zh-TW/RemoteBooks" },
             { text: "🛠️ 故障排查", link: "/zh-TW/TroubleShoot" }
         ]
@@ -212,7 +210,7 @@ export const twNav = [
             { text: "📜 更新日誌", link: "/zh-TW/UpdateLog" },
             { text: "👥 開發團隊", link: "/zh-TW/Team" },
             { text: "🤝 友情連結", link: "/zh-TW/FriendLink" },
-            { text: "☕ 支援開發", link: "/zh-TW/Sponsor", activeMatch: "/" },
+            { text: "☕ 支援開發", link: "/zh-TW/Sponsor" },
             { text: "✍️ 作者部落格", link: BLOG
             }
         ]
@@ -287,7 +285,6 @@ export const enNav = [
     },
     {
         text: "📌 Toolkit",
-        activeMatch: "/",
         items: [
             { text: "⬇️ Download", link: "/en/Download" },
             { text: "🚀 Import", link: "/en/Import" }
@@ -295,9 +292,8 @@ export const enNav = [
     },
     {
         text: "📚 Source Guide",
-        activeMatch: "/",
         items: [
-            // { text: "✨ Ultimate Read", link: "/en/BetterExperience", activeMatch: "/" },
+            // { text: "✨ Ultimate Read", link: "/en/BetterExperience" },
             { text: "⚡️️️ Quick Start", link: "/en/QuickStart" },
             { text: "➕ Add Novels", link: "/en/AddNovels" },
             // { text: "🅿️ Pixiv Manual", link: "/en/Pixiv" }
@@ -309,7 +305,7 @@ export const enNav = [
             // { text: "📚 Legado Apps", link: "/en/Legado" },
             // { text: "🚀 Import BookSource", link: "/en/ImportBookSource" },
             // { text: "🚀 Import RssSource", link: "/en/ImportRssSource" },
-            { text: "💾 Webdav Backup", link: "/en/WebdavBackup", activeMatch: "/" },
+            { text: "💾 Webdav Backup", link: "/en/WebdavBackup" },
             // { text: "☁️ Remote Books", link: "/en/RemoteBooks" },
             { text: "🛠️ Trouble Shoot", link: "/en/TroubleShoot" }
         ]
@@ -320,7 +316,7 @@ export const enNav = [
             { text: "📜 Updates", link: "/en/UpdateLog" },
             { text: "👥 Dev Team", link: "/en/Team" },
             { text: "🤝 Friend Link", link: "/en/FriendLink" },
-            { text: "☕ Sponsor", link: "/en/Sponsor", activeMatch: "/" },
+            { text: "☕ Sponsor", link: "/en/Sponsor" },
         ]
     }
 ]
@@ -328,7 +324,6 @@ export const enNav = [
 export const enSidebar = [
     {
         text: "📌 Toolkit",
-        activeMatch: "/",
         items: [
             { text: "⬇️ Download Apps", link: "/en/Download" },
             { text: "🚀 One-Click Import", link: "/en/Import" }
@@ -336,7 +331,6 @@ export const enSidebar = [
     },
     {
         text: "📚 Source Guide",
-        activeMatch: "/",
         items: [
             // { text: "✨ Ultimate Read", link: "/en/BetterExperience" },
             { text: "⚡️️️ Quick Start", link: "/en/QuickStart" },
