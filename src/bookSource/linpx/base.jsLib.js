@@ -176,6 +176,9 @@ function urlUsersDetailed(uidList) {
 function urlUserFavorite() {
     return "https://api.linpx.ink/fav/user/cache"
 }
+function urlUserContractedUpdated() {
+    return "https://api.linpx.ink/fav/user/cache?category=contracted&sort=updated"
+}
 function urlUserContractedFront() {
     return "https://api.linpx.ink/fav/user/cache?category=contracted&preview=true"
 }

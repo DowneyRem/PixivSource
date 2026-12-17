@@ -10,6 +10,31 @@ function objParse(obj) {
     })
 }
 
+function handlerUserContracted() {
+    return () => {
+        const REQUEST_MAX_AUTHORS = 12; const REQUEST_MAX_NOVELS = 24
+        const AUTHOR_NOVEL_NUM = 1
+        let authors = []; let novelIds = []; let novels = []
+        let resp = JSON.parse(result)
+        let authorIds = resp.map(item => item.id)
+        // java.log(JSON.stringify(authorIds))
+
+        for (let i = 0; i < authorIds.length; i += REQUEST_MAX_AUTHORS) {
+            let chunk = authorIds.slice(i, i + REQUEST_MAX_AUTHORS)
+            authors = authors.concat(getAjaxJson(urlUsersDetailed(chunk)))
+        }
+        authors.forEach(item => {
+            novelIds = novelIds.concat(item.novels.reverse().slice(0, AUTHOR_NOVEL_NUM))
+        })
+
+        for (let i = 0; i < novelIds.length; i += REQUEST_MAX_NOVELS) {
+            let chunk = novelIds.slice(i, i + REQUEST_MAX_NOVELS)
+            novels = novels.concat(getAjaxJson(urlNovelsDetailed(chunk)))
+        }
+        // java.log(JSON.stringify(novelIds))
+        return util.formatNovels(util.handNovels(util.combineNovels(novels)))
+    }
+}
 
 function handlerFollowLatest() {
     return () => {
@@ -52,7 +77,7 @@ function handlerFactory() {
         return () => {updateSource(); return []}
     }
     if (baseUrl.includes("/fav/user")) {
-        return handlerRecommendUsers()
+        return handlerUserContracted()
     }
     if (baseUrl.includes("/pixiv/novels/recent")) {
         return handlerFollowLatest()

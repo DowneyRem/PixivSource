@@ -3,7 +3,7 @@ if (!settings) settings = setDefaultSettings()
 
 let li = []
 let novel = [
-    {"💯 推荐": "https://api.linpx.ink/fav/user/cache"},
+    {"✍️ 签约": "https://api.linpx.ink/fav/user/cache?category=contracted&sort=updated"},
     {"🆕 最新": "https://api.linpx.ink/pixiv/novels/recent/cache?page={{page}}"},
     {"🔄 随便": "https://linpx.ink"},
     {"🆙 更新": "https://cdn.jsdelivr.net/gh/DowneyRem/PixivSource@main/linpx.json"},
