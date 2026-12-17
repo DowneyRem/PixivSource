@@ -99,7 +99,7 @@ const getRobotsTxt = (isCF: boolean) => {
 
 
 export function getBuildEndHook(isCF: boolean, isGitHub: boolean) {
-    return (siteConfig: SiteConfig) => {
+    return async (siteConfig: SiteConfig) => {
         const outDir = siteConfig.outDir
 
         // 生成 _headers
@@ -156,37 +156,56 @@ export function getBuildEndHook(isCF: boolean, isGitHub: boolean) {
         console.log(`✅  已生成 redirects 文件，包含 ${rules.length} 条大小写重定向规则。`)
 
         // ==================== 优化 sitemap.xml ====================
-        const formatSitemap = () => {
-            const sitemapPath = join(outDir, 'sitemap.xml')
+        await formatSitemap(outDir)
+    }
+}
 
-            if (!fs.existsSync(sitemapPath)) {
-                console.log('⏳ 等待 sitemap.xml 生成...')
-                setTimeout(formatSitemap, 500)
-                return
+const waitForSitemapReady = async (sitemapPath: string, timeoutMs = 5000): Promise<string | null> => {
+    const start = Date.now()
+    let lastSize = -1
+
+    while (Date.now() - start < timeoutMs) {
+        if (fs.existsSync(sitemapPath)) {
+            const size = fs.statSync(sitemapPath).size
+            if (size > 0 && size === lastSize) {
+                const content = fs.readFileSync(sitemapPath, 'utf8')
+                if (content.includes('</urlset>')) return content
             }
-
-            try {
-                let xml = fs.readFileSync(sitemapPath, 'utf8')
-
-                xml = xml
-                    .replace(/></g, '>\n<')
-                    .replace(/(<url>)/g, '\n  $1')
-                    .replace(/(<\/url>)/g, '\n  $1')
-                    .replace(/(<xhtml:link)/g, '    $1')
-                    .replace(/<loc>/g, '\n    <loc>')
-                    .replace(/<lastmod>/g, '\n    <lastmod>')
-                    .replace(/\n+/g, '\n')
-                    .trim()
-
-                xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
-                    xml.substring(xml.indexOf('<urlset'))
-
-                fs.writeFileSync(sitemapPath, xml, 'utf8')
-                console.log('✅  已优化 sitemap.xml')
-            } catch (e) {
-                console.error('❌ 格式化失败:', e)
-            }
+            lastSize = size
         }
-        setTimeout(formatSitemap, 800)
+        await new Promise(resolve => setTimeout(resolve, 50))
+    }
+    return null
+}
+
+const formatSitemap = async (outDir: string) => {
+    const sitemapPath = join(outDir, 'sitemap.xml')
+    const raw = await waitForSitemapReady(sitemapPath)
+
+    if (!raw) {
+        console.error('❌ 等待 sitemap.xml 生成超时，跳过格式化')
+        return
+    }
+
+    try {
+        let xml = raw
+
+        xml = xml
+            .replace(/></g, '>\n<')
+            .replace(/(<url>)/g, '\n  $1')
+            .replace(/(<\/url>)/g, '\n  $1')
+            .replace(/(<xhtml:link)/g, '    $1')
+            .replace(/<loc>/g, '\n    <loc>')
+            .replace(/<lastmod>/g, '\n    <lastmod>')
+            .replace(/\n+/g, '\n')
+            .trim()
+
+        xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+            xml.substring(xml.indexOf('<urlset'))
+
+        fs.writeFileSync(sitemapPath, xml, 'utf8')
+        console.log('✅  已优化 sitemap.xml')
+    } catch (e) {
+        console.error('❌ 格式化失败:', e)
     }
 }
