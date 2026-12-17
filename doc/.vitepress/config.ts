@@ -41,7 +41,7 @@ export default withPwa(defineConfig({
         plugins: [sitePageRoutesPlugin()]
     },
     transformPageData,
-    buildEnd: getBuildEndHook(isCF, isGitHub),
+    buildEnd: getBuildEndHook(isCF),
     transformHead: getTransformHead(isCF, isGitHub, CANONICAL_BASE),
 
     // 顶层全局通用主题配置

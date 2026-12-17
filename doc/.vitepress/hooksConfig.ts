@@ -164,9 +164,6 @@ export async function transformPageData(pageData: any) {
             }
         }
     }
-
-    // 暴露所有页面路径
-    pageData.frontmatter.allPages = true
 }
 
 // 站点地图优先使用批量 Git 时间，移除 xhtml:link 以保留 Chrome 默认 XML 树视图
@@ -188,14 +185,13 @@ export async function transformSitemapItems<
     })
 }
 
-const _headers = `
-# 1. 网页 HTML 文件：禁止缓存，确保每次访问都是最新版本
-/*.html
-  Cache-Control: no-cache, no-store, must-revalidate
-  Pragma: no-cache
-  Expires: 0
+const HTML_CACHE_HEADERS = [
+    '  Cache-Control: no-cache, no-store, must-revalidate',
+    '  Pragma: no-cache',
+    '  Expires: 0'
+].join('\n')
 
-# 2. 静态资源：仅 /assets/ 下的文件名带哈希，可长期缓存；public 目录下的图片文件名固定，不能设 immutable
+const STATIC_HEADERS = `# 静态资源：仅 /assets/ 下的文件名带哈希，可长期缓存；public 目录下的图片文件名固定，不能设 immutable
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 /*.png
@@ -207,11 +203,27 @@ const _headers = `
 /img/*
   Cache-Control: public, max-age=86400
 
-# 3. 特殊资源（如 sitemap）
+# 特殊资源（如 sitemap）
 /sitemap.xml
   Content-Type: application/xml; charset=utf-8
-  Cache-Control: no-cache, no-store, must-revalidate
-`.trim()
+  Cache-Control: no-cache, no-store, must-revalidate`.trim()
+
+const buildHeaders = (pageUrls: string[]) => {
+    // Cloudflare Pages 按请求 URL 匹配 _headers；cleanUrls 下需为每个页面路由单独声明
+    const pageRules = pageUrls
+        .filter(url => url !== '/404')
+        .map(url => `${url}\n${HTML_CACHE_HEADERS}`)
+        .join('\n\n')
+
+    return `# 1. 网页 HTML 路由：禁止缓存，确保每次访问都是最新版本
+${pageRules}
+
+# 直接访问 .html 文件时同样禁止缓存
+/*.html
+${HTML_CACHE_HEADERS}
+
+${STATIC_HEADERS}`
+}
 
 
 const githubRobots = `
@@ -238,103 +250,80 @@ const getRobotsTxt = (isCF: boolean) => {
 }
 
 
-export function getBuildEndHook(isCF: boolean, isGitHub: boolean) {
-    return async (siteConfig: SiteConfig) => {
-        const outDir = siteConfig.outDir
+const collectHtmlRoutes = (outDir: string) => {
+    const routes = new Set<string>()
 
-        // 生成 _headers
-        fs.writeFileSync(join(outDir, '_headers'), _headers, 'utf8')
-        console.log('✅  已生成 headers.txt ')
+    const walk = (dir: string) => {
+        for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
+            const fullPath = join(dir, entry.name)
+            if (entry.isDirectory()) {
+                walk(fullPath)
+            } else if (entry.name.endsWith('.html')) {
+                const route = '/' + relative(outDir, fullPath)
+                    .replace(/\\/g, '/')
+                    .replace(/(?:index)?\.html$/, '')
+                routes.add(route)
+            }
+        }
+    }
+
+    walk(outDir)
+    return [...routes].sort()
+}
+
+const buildRedirects = (pageUrls: string[]) => {
+    const rules = [
+        '/sitemap.xml  /sitemap.xml  200',
+        '/robots.txt  /robots.txt  200'
+    ]
+    const sources = new Set(['/sitemap.xml', '/robots.txt'])
+    let redirectCount = 0
+
+    const addRedirect = (source: string, target: string) => {
+        if (source === target || sources.has(source)) return
+        sources.add(source)
+        rules.push(`${source}  ${target}  301`)
+        redirectCount++
+    }
+
+    for (const url of pageUrls) {
+        const lower = url.toLowerCase()
+
+        if (lower !== url) {
+            addRedirect(lower, url)
+            if (lower.length > 1 && lower.endsWith('/')) {
+                addRedirect(lower.slice(0, -1), url)
+            }
+        }
+
+        // 目录页的 canonical / sitemap 地址带尾斜杠，同时规范无尾斜杠入口
+        if (url.length > 1 && url.endsWith('/')) {
+            addRedirect(url.slice(0, -1), url)
+        }
+    }
+
+    return {content: rules.join('\n'), redirectCount}
+}
+
+
+export function getBuildEndHook(isCF: boolean) {
+    return (siteConfig: SiteConfig) => {
+        const outDir = siteConfig.outDir
+        const pageUrls = collectHtmlRoutes(outDir)
+        const htmlPageCount = pageUrls.filter(url => url !== '/404').length
+
+        // 生成 _headers：按实际页面路由匹配 cleanUrls 请求
+        fs.writeFileSync(join(outDir, '_headers'), buildHeaders(pageUrls), 'utf8')
+        console.log(`✅  已生成 _headers（覆盖 ${htmlPageCount} 个 HTML 路由）`)
 
         // 生成 robots.txt
         const robotsContent = getRobotsTxt(isCF)
         fs.writeFileSync(join(outDir, 'robots.txt'), robotsContent, 'utf8')
-        console.log('✅  已生成 robots.txt ')
+        console.log('✅  已生成 robots.txt')
 
-        // 网址重定向
-        const rules = [
-            '/sitemap.xml  /sitemap.xml  200',
-            '/robots.txt  /robots.txt  200',
-        ]
-
-        const scan = (dir: string) => {
-            for (const file of fs.readdirSync(dir)) {
-                const fullPath = join(dir, file)
-                const stat = fs.statSync(fullPath)
-
-                if (stat.isDirectory()) {
-                    scan(fullPath)
-                } else if (file.endsWith('.html')) {
-                    let url = '/' + relative(outDir, fullPath).replace(/\\/g, '/').replace(/(index)?\.html$/, '')
-                    if (url.length > 1 && url.endsWith('/')) url = url.slice(0, -1)
-
-                    const lower = url.toLowerCase()
-                    if (url !== lower) {
-                        // 检查是否已有手动规则覆盖这个小写路径，避免冲突
-                        const alreadyHandled = rules.some(r => r.startsWith(`${lower}  `))
-                        if (!alreadyHandled) {
-                            rules.push(`${lower}  ${url}  301`)
-                        }
-                    }
-                }
-            }
-        }
-
-        scan(outDir)
-        fs.writeFileSync(join(outDir, '_redirects'), rules.join('\n'))
-        console.log(`✅  已生成 redirects 文件，包含 ${rules.length} 条大小写重定向规则。`)
-
-        // ==================== 优化 sitemap.xml ====================
-        await formatSitemap(outDir)
-    }
-}
-
-const waitForSitemapReady = async (sitemapPath: string, timeoutMs = 5000): Promise<string | null> => {
-    const start = Date.now()
-    let lastSize = -1
-
-    while (Date.now() - start < timeoutMs) {
-        if (fs.existsSync(sitemapPath)) {
-            const size = fs.statSync(sitemapPath).size
-            if (size > 0 && size === lastSize) {
-                const content = fs.readFileSync(sitemapPath, 'utf8')
-                if (content.includes('</urlset>')) return content
-            }
-            lastSize = size
-        }
-        await new Promise(resolve => setTimeout(resolve, 50))
-    }
-    return null
-}
-
-const formatSitemap = async (outDir: string) => {
-    const sitemapPath = join(outDir, 'sitemap.xml')
-    const raw = await waitForSitemapReady(sitemapPath)
-
-    if (!raw) {
-        console.error('❌ 等待 sitemap.xml 生成超时，跳过格式化')
-        return
-    }
-
-    try {
-        let xml = raw
-
-        xml = xml
-            .replace(/></g, '>\n<')
-            .replace(/(<url>)/g, '\n  $1')
-            .replace(/(<\/url>)/g, '\n  $1')
-            .replace(/(<xhtml:link)/g, '    $1')
-            .replace(/<loc>/g, '\n    <loc>')
-            .replace(/<lastmod>/g, '\n    <lastmod>')
-            .replace(/\n+/g, '\n')
-            .trim()
-
-        xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
-            xml.substring(xml.indexOf('<urlset'))
-
-        fs.writeFileSync(sitemapPath, xml, 'utf8')
-        console.log('✅  已优化 sitemap.xml')
-    } catch (e) {
-        console.error('❌ 格式化失败:', e)
+        // 生成 _redirects：统一小写路径和目录页尾斜杠到 canonical / sitemap 地址
+        const {content, redirectCount} = buildRedirects(pageUrls)
+        fs.writeFileSync(join(outDir, '_redirects'), content, 'utf8')
+        console.log(`✅  已生成 _redirects 文件，包含 ${redirectCount} 条规范重定向规则`)
     }
 }
