@@ -3,7 +3,11 @@ export const getPwaConfig = (base: string) => ({
     outDir: '.vitepress/dist',
     base: base,
     registerType: 'prompt' as const,
-    includeAssets: ['favicon.png'],
+    // 注册由 PwaUpdatePrompt.vue 中的 useRegisterSW 负责，禁止插件再向 HTML 注入注册脚本
+    injectRegister: false as const,
+    // 公共头部使用的静态图标；manifest.icons 会由 includeManifestIcons 自动加入预缓存
+    includeAssets: ['favicon.png', 'favicon-180x180.png'],
+    includeManifestIcons: true,
     manifest: {
         name: 'Pixiv 书源',
         short_name: 'PixivSource',
@@ -16,8 +20,7 @@ export const getPwaConfig = (base: string) => ({
         scope: base,
         icons: [
             { src: 'favicon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-            { src: 'favicon-180x180.png', sizes: '180x180', type: 'image/png' },
-            { src: 'favicon-512x512.png', sizes: '512x512', type: 'image/png' },
+            { src: 'favicon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
         ],
         screenshots: [
             { src: 'screenshot-wide.png', sizes: '1280x750', type: 'image/png', form_factor: 'wide' as const, label: 'Pixiv 书源 - 桌面版' },
@@ -41,14 +44,20 @@ export const getPwaConfig = (base: string) => ({
                 }
             },
             {
-                // 静态资源保持缓存优先
-                urlPattern: ({ request }) =>
-                    request.destination === 'style' ||
-                    request.destination === 'script' ||
-                    request.destination === 'image',
+                // 仅缓存同源的样式、脚本和图片，避免把跨域不透明响应写入缓存
+                urlPattern: ({ request, sameOrigin }) =>
+                    sameOrigin && (
+                        request.destination === 'style' ||
+                        request.destination === 'script' ||
+                        request.destination === 'image'
+                    ),
                 handler: 'StaleWhileRevalidate',
                 options: {
                     cacheName: 'static-resources',
+                    expiration: {
+                        maxEntries: 80,
+                        maxAgeSeconds: 60 * 60 * 24 * 30 // 30 天后过期
+                    }
                 }
             }
         ],

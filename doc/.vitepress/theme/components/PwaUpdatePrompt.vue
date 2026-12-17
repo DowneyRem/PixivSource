@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useData } from 'vitepress'
 import { useRegisterSW } from 'virtual:pwa-register/vue'
 
@@ -7,6 +7,11 @@ const { needRefresh, updateServiceWorker } = useRegisterSW()
 const { lang } = useData()
 
 const dismissed = ref(false)
+
+// 后续出现新的更新时，重新允许显示提示
+watch(needRefresh, (available) => {
+  if (available) dismissed.value = false
+})
 
 const i18n: Record<string, { message: string; refresh: string; close: string }> = {
   zh: {
