@@ -7,7 +7,7 @@ import { getHeadConfig, getTransformHead } from './headConfig'
 import { localesConfig } from './localesConfig'
 import { enThemeConfig } from "./themeConfig.js"
 import { markdownConfig } from './markdownConfig'
-import { transformPageData, getBuildEndHook } from './hooksConfig'
+import { transformPageData, getBuildEndHook, transformSitemapItems } from './hooksConfig'
 import { sitePageRoutesPlugin } from './routesPlugin'
 
 
@@ -69,7 +69,7 @@ export default withPwa(defineConfig({
         hostname: CANONICAL_BASE,
         lastmodDateOnly: true,
         xmlns: { news: false, xhtml: false, image: false },
-        transformItems: items => items.map(({ links: _links, ...item }) => item)
+        transformItems: transformSitemapItems
     },
 
     pwa: getPwaConfig(BASE)

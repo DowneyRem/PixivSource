@@ -6,46 +6,175 @@ import {join, relative} from 'path'
 
 const execFileAsync = promisify(execFile)
 
-// 繁体页 Git 时间缓存（同一会话中每个源文件只查询一次）
-const gitTimestampCache = new Map<string, number | null>()
+type GitInfo = {
+    repoRoot: string | null
+    timestamps: Map<string, number>
+}
 
-const getGitTimestamp = async (filePath: string): Promise<number | null> => {
-    if (gitTimestampCache.has(filePath)) return gitTimestampCache.get(filePath)!
+const GIT_TIMESTAMP_PREFIX = '__VITEPRESS_GIT_TIMESTAMP__'
+const zhTwPrefix = 'zh-TW/'
+const zhCnPrefix = 'zh-CN/'
 
-    let time: number | null = null
+let gitInfoPromise: Promise<GitInfo> | null = null
+const lastUpdatedDisabledCache = new Map<string, boolean>()
+
+const normalizePath = (filePath: string) => filePath.replace(/\\/g, '/').replace(/^\/+/, '')
+
+const resolvePageRelativePath = (url: string): string | null => {
+    let route = url
     try {
-        const {stdout} = await execFileAsync(
-            'git',
-            ['log', '-1', '--format=%ct', '--', filePath],
-            {windowsHide: true, timeout: 5000}
-        )
-        const timestamp = parseInt(stdout.trim(), 10)
-        if (timestamp) time = timestamp * 1000
+        route = decodeURIComponent(url)
     } catch {}
 
-    gitTimestampCache.set(filePath, time)
-    return time
+    route = route.replace(/^https?:\/\/[^/]+/i, '').replace(/^\/+/, '')
+    if (!route) return null
+    return route.endsWith('/') ? `${route}index.md` : `${route}.md`
+}
+
+/**
+ * 一次 `git log` 批量读取 doc/ 下每个文件的最近提交时间（毫秒）。
+ * 返回的路径均为仓库根目录相对路径，统一使用 `/`。
+ */
+const loadGitInfo = (): Promise<GitInfo> => {
+    if (!gitInfoPromise) {
+        gitInfoPromise = (async () => {
+            const timestamps = new Map<string, number>()
+            let repoRoot: string | null = null
+
+            try {
+                const {stdout} = await execFileAsync(
+                    'git',
+                    ['rev-parse', '--show-toplevel'],
+                    {windowsHide: true, timeout: 5000}
+                )
+                repoRoot = normalizePath(stdout.trim())
+            } catch {
+                return {repoRoot: null, timestamps}
+            }
+
+            if (!repoRoot) return {repoRoot: null, timestamps}
+
+            try {
+                const {stdout} = await execFileAsync(
+                    'git',
+                    [
+                        '-c',
+                        'core.quotepath=false',
+                        'log',
+                        `--format=${GIT_TIMESTAMP_PREFIX}%ct`,
+                        '--name-only',
+                        '--',
+                        'doc'
+                    ],
+                    {
+                        cwd: repoRoot,
+                        windowsHide: true,
+                        timeout: 30000,
+                        maxBuffer: 32 * 1024 * 1024
+                    }
+                )
+
+                let currentTimestamp: number | null = null
+                for (const rawLine of stdout.split(/\r?\n/)) {
+                    const line = normalizePath(rawLine.trim())
+                    if (!line) continue
+
+                    if (line.startsWith(GIT_TIMESTAMP_PREFIX)) {
+                        const seconds = Number(line.slice(GIT_TIMESTAMP_PREFIX.length))
+                        currentTimestamp = Number.isFinite(seconds) && seconds > 0
+                            ? seconds * 1000
+                            : null
+                    } else if (currentTimestamp && !timestamps.has(line)) {
+                        timestamps.set(line, currentTimestamp)
+                    }
+                }
+            } catch (error) {
+                console.warn('⚠️  批量读取 Git 提交时间失败，将跳过 Git 更新时间:', (error as Error).message)
+            }
+
+            return {repoRoot, timestamps}
+        })()
+    }
+
+    return gitInfoPromise
+}
+
+const getTimestampForRelativePath = (timestamps: Map<string, number>, relativePath: string): number | null => {
+    const normalized = normalizePath(relativePath)
+    const ownTimestamp = timestamps.get(`doc/${normalized}`)
+    if (ownTimestamp) return ownTimestamp
+
+    if (normalized.startsWith(zhTwPrefix)) {
+        const zhCnPath = `${zhCnPrefix}${normalized.slice(zhTwPrefix.length)}`
+        return timestamps.get(`doc/${zhCnPath}`) ?? null
+    }
+
+    return null
+}
+
+const isLastUpdatedDisabled = (repoRoot: string | null, relativePath: string): boolean => {
+    if (lastUpdatedDisabledCache.has(relativePath)) {
+        return lastUpdatedDisabledCache.get(relativePath)!
+    }
+
+    let disabled = false
+    if (repoRoot) {
+        try {
+            const filePath = `${normalizePath(repoRoot)}/doc/${normalizePath(relativePath)}`
+            const content = fs.readFileSync(filePath, 'utf8')
+            const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(content)?.[1] ?? ''
+            disabled = /^lastUpdated\s*:\s*['"]?false['"]?\s*(?:#.*)?$/m.test(frontmatter)
+        } catch {}
+    }
+
+    lastUpdatedDisabledCache.set(relativePath, disabled)
+    return disabled
 }
 
 // 繁体版 Git 时间穿透补丁
 export async function transformPageData(pageData: any) {
-    const { relativePath } = pageData
-    if (relativePath?.startsWith('zh-TW/')) {
-        const cnPath = join('doc', 'zh-CN', relativePath.replace(/^zh-TW\//, ''))
-        let time = await getGitTimestamp(cnPath)
+    if (!pageData.frontmatter) pageData.frontmatter = {}
 
-        if (!time) {
-            try { time = fs.statSync(join('doc', relativePath)).mtimeMs } catch {}
-        }
+    const {relativePath} = pageData
+    if (typeof relativePath === 'string' && relativePath.startsWith(zhTwPrefix)) {
+        if (pageData.frontmatter.lastUpdated !== false) {
+            const {timestamps} = await loadGitInfo()
+            const time = getTimestampForRelativePath(timestamps, relativePath)
 
-        if (time && pageData.frontmatter.lastUpdated !== false) {
-            pageData.frontmatter = {...pageData.frontmatter, lastUpdated: time}
+            if (time) {
+                pageData.lastUpdated = time
+                pageData.frontmatter = {...pageData.frontmatter, lastUpdated: time}
+            } else if (Number.isNaN(pageData.lastUpdated)) {
+                pageData.lastUpdated = undefined
+            }
         }
     }
 
     // 暴露所有页面路径
-    if (!pageData.frontmatter) pageData.frontmatter = {}
     pageData.frontmatter.allPages = true
+}
+
+// 补全站点地图 lastmod，并移除 xhtml:link 以保留 Chrome 默认 XML 树视图
+export async function transformSitemapItems<
+    T extends {url: string; lastmod?: string | number | Date; links?: unknown}
+>(items: T[]): Promise<T[]> {
+    const {repoRoot, timestamps} = await loadGitInfo()
+
+    return items.map(item => {
+        const {links: _links, ...rest} = item
+        const relativePath = resolvePageRelativePath(rest.url)
+
+        if (
+            rest.lastmod ||
+            !relativePath ||
+            isLastUpdatedDisabled(repoRoot, relativePath)
+        ) {
+            return rest as T
+        }
+
+        const time = getTimestampForRelativePath(timestamps, relativePath)
+        return (time ? {...rest, lastmod: time} : rest) as T
+    })
 }
 
 const _headers = `
