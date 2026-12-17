@@ -50,13 +50,13 @@ const refresh = () => {
 <style scoped>
 .pwa-update-prompt {
   position: fixed;
-  right: 20px;
-  bottom: 20px;
+  right: 96px; /* 两个圆形按钮占 20-80px，再留 16px 间距 */
+  bottom: 60px; /* 与两个圆形按钮的整体中心对齐 */
   z-index: 100;
   display: flex;
   align-items: center;
   gap: 12px;
-  max-width: calc(100vw - 40px);
+  max-width: calc(100vw - 112px);
   padding: 12px 16px;
   background-color: var(--vp-c-bg-elv);
   border: 1px solid var(--vp-c-divider);
@@ -66,7 +66,12 @@ const refresh = () => {
   font-size: 14px;
 }
 
+.pwa-update-message {
+  min-width: 0;
+}
+
 .pwa-update-refresh {
+  flex-shrink: 0;
   padding: 6px 12px;
   border-radius: 6px;
   background-color: var(--vp-c-brand-1);
@@ -81,6 +86,7 @@ const refresh = () => {
 }
 
 .pwa-update-close {
+  flex-shrink: 0;
   padding: 0 4px;
   color: var(--vp-c-text-2);
   font-size: 18px;
@@ -105,8 +111,11 @@ const refresh = () => {
 @media (max-width: 640px) {
   .pwa-update-prompt {
     left: 16px;
-    right: 16px;
-    bottom: 16px;
+    right: 96px;
+    bottom: 60px;
+    max-width: none;
+    gap: 8px;
+    padding: 10px 12px;
     font-size: 13px;
   }
 }
