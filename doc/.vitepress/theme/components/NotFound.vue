@@ -100,7 +100,8 @@ const currentLang = computed(() => (i18n[lang.value as keyof typeof i18n] ? lang
 const t = computed(() => i18n[currentLang.value as keyof typeof i18n]);
 
 // 关键：使用 import.meta.glob 获取所有页面（构建时静态分析，最可靠）
-const pages = import.meta.glob('/**/*.md', { eager: true });
+// 仅需要页面路径列表，不要 eager: true，否则会把所有 md 页面打包进主 chunk
+const pages = import.meta.glob('/**/*.md');
 const pageKeys = Object.keys(pages).map(key => key.replace(/^\//, '').replace(/\.md$/, ''));
 
 const shouldShowWip = computed(() => {
