@@ -7,7 +7,7 @@ import {join, relative} from 'path'
 export async function transformPageData(pageData: any) {
     const { relativePath } = pageData
     if (relativePath?.startsWith('zh-TW/')) {
-        const cnPath = join('doc', relativePath.replace(/^zh-TW\//, ''))
+        const cnPath = join('doc', 'zh-CN', relativePath.replace(/^zh-TW\//, ''))
         let time: number | null = null
 
         try {

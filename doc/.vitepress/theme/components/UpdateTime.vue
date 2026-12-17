@@ -27,7 +27,8 @@ const showLastUpdated = computed(() => {
 // 4. 精准查表获取标签，使用语言代码前缀进行匹配
 const label = computed(() => {
   const shortLang = lang.value.split('-')[0] // 将 'en-US' 变为 'en'
-  return i18nLabels[shortLang] || i18nLabels[lang.value] || i18nLabels['zh-CN']
+  // 优先匹配完整语言代码，避免 zh-TW 被 'zh' 前缀误匹配成简体文案
+  return i18nLabels[lang.value] || i18nLabels[shortLang] || i18nLabels['zh-CN']
 })
 
 // 5. 格式化日期：toLocaleDateString 会自动根据当前 lang 渲染对应国家的日期格式（如美式/日式/中式）
