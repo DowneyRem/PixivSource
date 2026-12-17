@@ -1,4 +1,4 @@
-import { BLOG, createSidebar, localeLink, mergeItemsByLink, stripTopLevelEmoji } from './helpers'
+import { BLOG, cloneSidebarItems, createSidebar, localeLink, mergeItemsByLink } from './helpers'
 import type { NavItem, SidebarItem, SidebarMulti } from './types'
 
 const link = localeLink('root')
@@ -8,81 +8,157 @@ const homeMenu: SidebarItem = {
     link: link('/'),
 }
 
+// ── 常用工具 ──
+const toolItems: SidebarItem[] = [
+    { text: '⬇️ 下载阅读', link: link('/Download') },
+    { text: '🚀 一键导入', link: link('/Import') },
+]
+
 const toolMenu: SidebarItem = {
     text: '📌 常用工具',
-    collapsed: false,
-    items: [
-        { text: '⬇️ 下载阅读', link: link('/Download') },
-        { text: '🚀 一键导入', link: link('/Import') },
-    ],
+    items: toolItems,
 }
 
-const quickMenu: SidebarItem = {
-    text: '⚡️ 快速开始',
+const toolSidebar: SidebarItem = {
+    text: '常用工具',
     collapsed: false,
-    items: [
-        { text: '✨ 臻享阅读', link: link('/BetterExperience') },
-        { text: '⚡️ 快速开始', link: link('/QuickStart') },
-        { text: '➕ 添加小说', link: link('/AddNovels') },
-    ],
+    items: cloneSidebarItems(toolItems),
 }
 
-const pixivMenu: SidebarItem = {
-    text: '🅿️ Pixiv 书源',
+// ── 快速开始 / 书源指南 ──
+const quickItems: SidebarItem[] = [
+    { text: '✨ 臻享阅读', link: link('/BetterExperience') },
+    { text: '⚡️ 快速开始', link: link('/QuickStart') },
+    { text: '➕ 添加小说', link: link('/AddNovels') },
+]
+
+const quickSidebar: SidebarItem = {
+    text: '快速开始',
     collapsed: false,
-    items: [
-        { text: '️🅿️ 功能手册 ', link: link('/Pixiv') },
-        { text: '🆚 功能对比', link: link('/PixivComparison') },
-        { text: '⚙️ 书源设置', link: link('/PixivSettings') },
-    ],
+    items: cloneSidebarItems(quickItems),
 }
 
-const furryMenu: SidebarItem = {
-    text: '📚 功能手册',
+const furryItems: SidebarItem[] = [
+    { text: '🅿️ Pixiv 书源', link: link('/Pixiv') },
+    { text: '🦊 Linpx 书源', link: link('/Linpx') },
+    { text: '🐯 兽人小说站', link: link('/FurryNovel') },
+]
+
+const furrySidebar: SidebarItem = {
+    text: '功能手册',
     collapsed: false,
-    items: [
-        { text: '🅿️ Pixiv 书源', link: link('/Pixiv') },
-        { text: '🦊 Linpx 书源', link: link('/Linpx') },
-        { text: '🐯 兽人小说站', link: link('/FurryNovel') },
-    ],
+    items: cloneSidebarItems(furryItems),
 }
+
+const sourceGuideItems = mergeItemsByLink([...quickItems, ...furryItems])
+
+const sourceGuideMenu: SidebarItem = {
+    text: '📚 书源指南',
+    items: sourceGuideItems,
+}
+
+// ── Pixiv 书源 ──
+const pixivItems: SidebarItem[] = [
+    { text: '️🅿️ 功能手册 ', link: link('/Pixiv') },
+    { text: '🆚 功能对比', link: link('/PixivComparison') },
+    { text: '⚙️ 书源设置', link: link('/PixivSettings') },
+]
+
+const pixivSidebar: SidebarItem = {
+    text: 'Pixiv 书源',
+    collapsed: false,
+    items: cloneSidebarItems(pixivItems),
+}
+
+// ── 阅读指南 ──
+const legadoItems: SidebarItem[] = [
+    { text: '📚 软件合集', link: link('/Legado') },
+    { text: '🚀 导入书源', link: link('/ImportBookSource') },
+    { text: '🚀 导入订阅', link: link('/ImportRssSource') },
+    { text: '📌 使用技巧', link: link('/LegadoTips') },
+    { text: '💾 备份恢复', link: link('/WebdavBackup') },
+    { text: '☁️ 远程书籍', link: link('/RemoteBooks') },
+    { text: '🛠️ 故障排查', link: link('/TroubleShoot') },
+]
 
 const legadoMenu: SidebarItem = {
     text: '📖 阅读指南',
-    items: [
-        { text: '📚 软件合集', link: link('/Legado') },
-        { text: '🚀 导入书源', link: link('/ImportBookSource') },
-        { text: '🚀 导入订阅', link: link('/ImportRssSource') },
-        { text: '📌 使用技巧', link: link('/LegadoTips') },
-        { text: '💾 备份恢复', link: link('/WebdavBackup') },
-        { text: '☁️ 远程书籍', link: link('/RemoteBooks') },
-        { text: '🛠️ 故障排查', link: link('/TroubleShoot') },
-    ],
+    items: legadoItems,
 }
+
+const legadoSidebar: SidebarItem = {
+    text: '阅读指南',
+    items: cloneSidebarItems(legadoItems),
+}
+
+// ── 开发动态 / 打赏记录 ──
+const updateLogItem: SidebarItem = {
+    text: '📜 更新日志',
+    link: link('/UpdateLog'),
+}
+
+const timeLineItem: SidebarItem = {
+    text: '🚀 项目进展',
+    link: link('/TimeLine'),
+}
+
+const beginningItem: SidebarItem = {
+    text: '🌱 项目起源',
+    link: link('/Beginning'),
+}
+
+const pixivWebApiItem: SidebarItem = {
+    text: '🔌 Pixiv Api',
+    link: link('/PixivWebApi'),
+}
+
+const teamItem: SidebarItem = {
+    text: '👥 开发团队',
+    link: link('/Team'),
+}
+
+const friendLinkItem: SidebarItem = {
+    text: '🤝 友情链接',
+    link: link('/FriendLink'),
+}
+
+const devItems: SidebarItem[] = [
+    updateLogItem,
+    timeLineItem,
+    beginningItem,
+    pixivWebApiItem,
+    teamItem,
+    friendLinkItem,
+]
 
 const devMenu: SidebarItem = {
     text: '🚧 开发动态',
+    items: devItems,
+}
+
+const devSidebar: SidebarItem = {
+    text: '开发动态',
     collapsed: true,
-    items: [
-        { text: '📜 更新日志', link: link('/UpdateLog') },
-        { text: '🚀 项目进展', link: link('/TimeLine') },
-        { text: '🌱 项目起源', link: link('/Beginning') },
-        { text: '🔌 Pixiv Api', link: link('/PixivWebApi') },
-        { text: '👥 开发团队', link: link('/Team') },
-        { text: '🤝 友情链接', link: link('/FriendLink') },
-    ],
+    items: cloneSidebarItems(devItems),
 }
 
-const sponsorMenu: SidebarItem = {
-    text: '💵 打赏记录',
+const supportItem: SidebarItem = {
+    text: '☕ 支持开发',
+    link: link('/Sponsor'),
+}
+
+const sponsorItems: SidebarItem[] = [
+    supportItem,
+    { text: '💵 打赏记录', link: `${BLOG}Sponsor` },
+]
+
+const sponsorSidebar: SidebarItem = {
+    text: '打赏记录',
     collapsed: false,
-    items: [
-        { text: '☕ 支持开发', link: link('/Sponsor') },
-        { text: '💵 打赏记录', link: `${BLOG}Sponsor` },
-    ],
+    items: cloneSidebarItems(sponsorItems),
 }
 
-const logMenu: SidebarItem = {
+const logSidebar: SidebarItem = {
     text: '更新日志',
     base: '/UpdateLog/',
     collapsed: false,
@@ -94,37 +170,54 @@ const logMenu: SidebarItem = {
     ],
 }
 
-const newMenu: SidebarItem = {
-    text: '📚 书源指南',
-    collapsed: false,
-    items: mergeItemsByLink([...(quickMenu.items ?? []), ...(furryMenu.items ?? [])]),
-}
+// ── 导航 ──
+export const nav: NavItem[] = [
+    homeMenu,
+    toolMenu,
+    sourceGuideMenu,
+    legadoMenu,
+    devMenu,
+]
 
-const defaultMenu: SidebarItem[] = [toolMenu, quickMenu, pixivMenu, devMenu, sponsorMenu]
-const linpxMenu: SidebarItem[] = [toolMenu, quickMenu, furryMenu, devMenu, sponsorMenu]
-const generalMenu: SidebarItem[] = [toolMenu, legadoMenu, devMenu, sponsorMenu]
-const updateLogMenu: SidebarItem[] = [toolMenu, logMenu, devMenu, sponsorMenu]
+// ── 侧边栏 ──
+const defaultSidebar: SidebarItem[] = [
+    toolSidebar,
+    quickSidebar,
+    pixivSidebar,
+    devSidebar,
+    sponsorSidebar,
+]
+
+const linpxSidebar: SidebarItem[] = [
+    toolSidebar,
+    quickSidebar,
+    furrySidebar,
+    devSidebar,
+    sponsorSidebar,
+]
+
+const generalSidebar: SidebarItem[] = [
+    toolSidebar,
+    legadoSidebar,
+    devSidebar,
+    sponsorSidebar,
+]
+
+const updateLogSidebar: SidebarItem[] = [
+    toolSidebar,
+    logSidebar,
+    devSidebar,
+    sponsorSidebar,
+]
 
 const sidebarOverrides: SidebarMulti = {
-    '/Linpx': linpxMenu,
-    '/FurryNovel': linpxMenu,
-    '/UpdateLog/': updateLogMenu,
+    '/Linpx': linpxSidebar,
+    '/FurryNovel': linpxSidebar,
+    '/UpdateLog/': updateLogSidebar,
 }
 
-for (const item of legadoMenu.items ?? []) {
-    if (item.link) sidebarOverrides[item.link] = generalMenu
+for (const item of legadoItems) {
+    if (item.link) sidebarOverrides[item.link] = generalSidebar
 }
 
-const stripEmoji = (menu: SidebarItem[]) => stripTopLevelEmoji(menu)
-const strippedOverrides: SidebarMulti = {}
-for (const [key, menu] of Object.entries(sidebarOverrides)) {
-    if (Array.isArray(menu)) {
-        strippedOverrides[key] = stripEmoji(menu)
-    } else {
-        strippedOverrides[key] = { ...menu, items: stripEmoji(menu.items) }
-    }
-}
-
-export const nav: NavItem[] = [homeMenu, toolMenu, newMenu, legadoMenu, devMenu]
-
-export const sidebar: SidebarMulti = createSidebar(stripEmoji(defaultMenu), strippedOverrides)
+export const sidebar: SidebarMulti = createSidebar(defaultSidebar, sidebarOverrides)

@@ -31,15 +31,6 @@ export const cloneSidebarItems = (items: SidebarItem[]): SidebarItem[] =>
         ...(item.items ? { items: cloneSidebarItems(item.items) } : {}),
     }))
 
-/**
- * 只去掉顶层分组标题开头的 Emoji，保持与其他语言/导航不同的原有展示效果。
- */
-export const stripTopLevelEmoji = (items: SidebarItem[]): SidebarItem[] =>
-    cloneSidebarItems(items).map((item) => ({
-        ...item,
-        text: item.text.replace(/^\p{Extended_Pictographic}\s*/u, ''),
-    }))
-
 export const mergeItemsByLink = (items: NavItem[]): NavItem[] => {
     const map = new Map<string, NavItem>()
     for (const item of items) {
