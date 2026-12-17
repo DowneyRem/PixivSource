@@ -1,8 +1,8 @@
 <div align="center">
 <img width="256" src="./zh-CN/pic/BookSourcePixiv.png" alt="Pixiv BookSource"/>
 
-#### 🅿️ [开源阅读](https://github.com/Luoyacheng/legado-E) Pixiv 书源
-#### ✈️ 频道 [@PixivSource](https://t.me/PixivSource)
+## 🅿️ [开源阅读](https://github.com/Luoyacheng/legado-E) Pixiv 书源
+### ✈️ 频道 [@PixivSource](https://t.me/PixivSource)
 </div>
 
 

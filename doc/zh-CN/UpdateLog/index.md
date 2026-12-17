@@ -72,6 +72,20 @@ const pagePath = computed(() => page.value.relativePath.replace(/\.md$/, ""));
 
 
 ## 📆 2026下半年 {#2026H2}
+### 📚 更新 293 {#293}
+- 🅿️ Pixiv 书源、备用：
+  - ⚙️ 设置 
+    - 📚 整合系列：控制搜索作者
+    - https://github.com/DowneyRem/PixivSource/issues/104
+  - ⭐️ 发现 
+    - 🦊 兽人作者：使用 FurryReadingBot 名单
+- 🦊 Linpx 书源：
+  - ⚙️ 设置 
+    - 🦊 兽人作者：导入 FurryReadingBot 名单
+  - ⭐️ 发现
+    - ✍️ 签约作者：Linpx 签约作者，最近更新
+    - 🏠 首页作者：Linpx 首页签约作者 全部小说
+    - 🦊 兽人小说：使用 FurryReadingBot 名单
 
 
 ### 📚 更新 292 {#292}
