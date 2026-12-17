@@ -27,8 +27,19 @@ const resolvePageRelativePath = (url: string): string | null => {
     } catch {}
 
     route = route.replace(/^https?:\/\/[^/]+/i, '').replace(/^\/+/, '')
-    if (!route) return null
-    return route.endsWith('/') ? `${route}index.md` : `${route}.md`
+    if (!route) return `${zhCnPrefix}index.md`
+
+    const candidate = route.endsWith('/') ? `${route}index.md` : `${route}.md`
+    if (
+        candidate.startsWith(zhTwPrefix) ||
+        candidate.startsWith(zhCnPrefix) ||
+        candidate.startsWith('en/')
+    ) {
+        return candidate
+    }
+
+    // 默认语言 zh-CN 通过 rewrites 去掉前缀，需要还原到 zh-CN/ 源文件
+    return `${zhCnPrefix}${candidate}`
 }
 
 /**
@@ -131,21 +142,25 @@ const isLastUpdatedDisabled = (repoRoot: string | null, relativePath: string): b
     return disabled
 }
 
-// 繁体版 Git 时间穿透补丁
+// 页面 Git 修改时间补丁（zh-TW 无自身 Git 历史时使用对应 zh-CN 页面时间）
 export async function transformPageData(pageData: any) {
     if (!pageData.frontmatter) pageData.frontmatter = {}
 
     const {relativePath} = pageData
-    if (typeof relativePath === 'string' && relativePath.startsWith(zhTwPrefix)) {
+    if (typeof relativePath === 'string') {
         if (pageData.frontmatter.lastUpdated !== false) {
-            const {timestamps} = await loadGitInfo()
-            const time = getTimestampForRelativePath(timestamps, relativePath)
+            if (pageData.frontmatter.lastUpdated instanceof Date) {
+                pageData.lastUpdated = +pageData.frontmatter.lastUpdated
+            } else {
+                const {timestamps} = await loadGitInfo()
+                const time = getTimestampForRelativePath(timestamps, relativePath)
 
-            if (time) {
-                pageData.lastUpdated = time
-                pageData.frontmatter = {...pageData.frontmatter, lastUpdated: time}
-            } else if (Number.isNaN(pageData.lastUpdated)) {
-                pageData.lastUpdated = undefined
+                if (time) {
+                    pageData.lastUpdated = time
+                    pageData.frontmatter = {...pageData.frontmatter, lastUpdated: time}
+                } else if (Number.isNaN(pageData.lastUpdated)) {
+                    pageData.lastUpdated = undefined
+                }
             }
         }
     }
@@ -154,7 +169,7 @@ export async function transformPageData(pageData: any) {
     pageData.frontmatter.allPages = true
 }
 
-// 补全站点地图 lastmod，并移除 xhtml:link 以保留 Chrome 默认 XML 树视图
+// 站点地图优先使用批量 Git 时间，移除 xhtml:link 以保留 Chrome 默认 XML 树视图
 export async function transformSitemapItems<
     T extends {url: string; lastmod?: string | number | Date; links?: unknown}
 >(items: T[]): Promise<T[]> {
@@ -164,11 +179,7 @@ export async function transformSitemapItems<
         const {links: _links, ...rest} = item
         const relativePath = resolvePageRelativePath(rest.url)
 
-        if (
-            rest.lastmod ||
-            !relativePath ||
-            isLastUpdatedDisabled(repoRoot, relativePath)
-        ) {
+        if (!relativePath || isLastUpdatedDisabled(repoRoot, relativePath)) {
             return rest as T
         }
 
