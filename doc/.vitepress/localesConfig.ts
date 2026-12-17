@@ -1,4 +1,4 @@
-import { cnNav, cnSidebar, twNav, twSidebar, enNav, enSidebar } from './navSidebar.js'
+import { localeNav } from './nav/index'
 import { cnThemeConfig, twThemeConfig, enThemeConfig } from "./themeConfig.js"
 
 
@@ -9,8 +9,8 @@ export const localesConfig = {
         title: "Pixiv 书源",
         description: "适配 开源阅读 Legado 3.0 的 Pixiv 书源",
         themeConfig: {
-            nav: cnNav,
-            sidebar: cnSidebar,
+            nav: localeNav.root.nav,
+            sidebar: localeNav.root.sidebar,
             ...cnThemeConfig
         }
     },
@@ -21,8 +21,8 @@ export const localesConfig = {
         title: "Pixiv 書源",
         description: "適配 開源閲讀 Legado 3.0 的 Pixiv 書源",
         themeConfig: {
-            nav: twNav,
-            sidebar: twSidebar,
+            nav: localeNav['zh-TW'].nav,
+            sidebar: localeNav['zh-TW'].sidebar,
             ...twThemeConfig
         }
     },
@@ -33,8 +33,8 @@ export const localesConfig = {
         title: "Pixiv Source",
         description: "Pixiv BookSource for Legado 3.0",
         themeConfig: {
-            nav: enNav,
-            sidebar: enSidebar,
+            nav: localeNav.en.nav,
+            sidebar: localeNav.en.sidebar,
             ...enThemeConfig
         }
     }
