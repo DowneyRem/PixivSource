@@ -1,4 +1,4 @@
-import { BLOG, cloneSidebarItems, createSidebar, localeLink, mergeItemsByLink } from './helpers'
+import { BLOG, cloneSidebarItems, createSidebar, localeLink } from './helpers'
 import type { NavItem, SidebarItem, SidebarMulti } from './types'
 
 const link = localeLink('root')
@@ -25,7 +25,7 @@ const toolSidebar: SidebarItem = {
     items: cloneSidebarItems(toolItems),
 }
 
-// ── 快速开始 / 书源指南 ──
+// ── 快速开始 ──
 const quickItems: SidebarItem[] = [
     { text: '✨ 臻享阅读', link: link('/BetterExperience') },
     { text: '⚡️ 快速开始', link: link('/QuickStart') },
@@ -36,25 +36,6 @@ const quickSidebar: SidebarItem = {
     text: '快速开始',
     collapsed: false,
     items: cloneSidebarItems(quickItems),
-}
-
-const furryItems: SidebarItem[] = [
-    { text: '🅿️ Pixiv 书源', link: link('/Pixiv') },
-    { text: '🦊 Linpx 书源', link: link('/Linpx') },
-    { text: '🐯 兽人小说站', link: link('/FurryNovel') },
-]
-
-const furrySidebar: SidebarItem = {
-    text: '功能手册',
-    collapsed: false,
-    items: cloneSidebarItems(furryItems),
-}
-
-const sourceGuideItems = mergeItemsByLink([...quickItems, ...furryItems])
-
-const sourceGuideMenu: SidebarItem = {
-    text: '📚 书源指南',
-    items: sourceGuideItems,
 }
 
 // ── Pixiv 书源 ──
@@ -68,6 +49,25 @@ const pixivSidebar: SidebarItem = {
     text: 'Pixiv 书源',
     collapsed: false,
     items: cloneSidebarItems(pixivItems),
+}
+
+const sourceItems: SidebarItem[] = [
+    { text: '🅿️ Pixiv 书源', link: link('/Pixiv') },
+    { text: '🦊 Linpx 书源', link: link('/Linpx') },
+    { text: '🐯 兽人小说站', link: link('/FurryNovel') },
+]
+
+const sourceSidebar: SidebarItem = {
+    text: '功能手册',
+    collapsed: false,
+    items: cloneSidebarItems(sourceItems),
+}
+
+const sourceGuideItems: SidebarItem[] = [...quickItems, ...sourceItems]
+
+const sourceGuideMenu: SidebarItem = {
+    text: '📚 书源指南',
+    items: sourceGuideItems,
 }
 
 // ── 阅读指南 ──
@@ -191,7 +191,7 @@ const defaultSidebar: SidebarItem[] = [
 const linpxSidebar: SidebarItem[] = [
     toolSidebar,
     quickSidebar,
-    furrySidebar,
+    sourceSidebar,
     devSidebar,
     sponsorSidebar,
 ]

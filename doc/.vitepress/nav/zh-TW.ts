@@ -25,7 +25,7 @@ const toolSidebar: SidebarItem = {
     items: cloneSidebarItems(toolItems),
 }
 
-// ── 快速開始 / 書源指南 ──
+// ── 快速開始  ──
 const quickItems: SidebarItem[] = [
     { text: '✨ 臻享閱讀', link: link('/BetterExperience') },
     { text: '⚡️️️ 快速開始', link: link('/QuickStart') },
@@ -36,18 +36,6 @@ const quickSidebar: SidebarItem = {
     text: '快速開始',
     collapsed: false,
     items: cloneSidebarItems(quickItems),
-}
-
-const pixivNavItem: SidebarItem = {
-    text: '🅿️ Pixiv 書源',
-    link: link('/Pixiv'),
-}
-
-const sourceGuideItems: SidebarItem[] = [...quickItems, pixivNavItem]
-
-const sourceGuideMenu: SidebarItem = {
-    text: '📚 書源指南',
-    items: sourceGuideItems,
 }
 
 // ── Pixiv 書源 ──
@@ -61,6 +49,13 @@ const pixivSidebar: SidebarItem = {
     text: 'Pixiv 書源',
     collapsed: false,
     items: cloneSidebarItems(pixivItems),
+}
+
+const sourceGuideItems: SidebarItem[] = [...quickItems, pixivItems[0]]
+
+const sourceGuideMenu: SidebarItem = {
+    text: '📚 書源指南',
+    items: sourceGuideItems,
 }
 
 // ── 閱讀指南 ──
