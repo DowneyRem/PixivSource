@@ -68,7 +68,8 @@ export default withPwa(defineConfig({
     sitemap: {
         hostname: CANONICAL_BASE,
         lastmodDateOnly: true,
-        xmlns: { news: false, xhtml: true, image: false }
+        xmlns: { news: false, xhtml: false, image: false },
+        transformItems: items => items.map(({ links: _links, ...item }) => item)
     },
 
     pwa: getPwaConfig(BASE)
