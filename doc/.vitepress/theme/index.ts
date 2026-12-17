@@ -24,6 +24,16 @@ import TeamGroups from "./components/TeamGroups.vue"
 import UpdateTime from "./components/UpdateTime.vue"
 import './style/index.css'
 
+/**
+ * 生成 Giscus 讨论串键：格式与 pathname 映射一致，
+ * 但让 /zh-TW/ 页面复用对应简体页面的讨论串。
+ */
+const getGiscusDiscussionTerm = (pathname: string): string => {
+    const normalizedPathname = pathname.replace(/\/zh-TW(?=\/|$)/, '')
+    if (normalizedPathname.length < 2) return 'index'
+    return normalizedPathname.substring(1).replace(/\.\w+$/, '')
+}
+
 // 彩虹背景动画样式
 let homePageStyle: HTMLStyleElement | undefined
 
@@ -64,9 +74,18 @@ export default {
                 repoId: 'MDEwOlJlcG9zaXRvcnkzNTQyNDk4OTc=', //仓库ID
                 category: 'General', // 讨论分类
                 categoryId: 'DIC_kwDOFR1sqc4C0ryo', //讨论分类ID
-                mapping: 'pathname',
+                mapping: 'specific',
+                get term() {
+                    return getGiscusDiscussionTerm(location.pathname)
+                },
                 inputPosition: 'bottom',
                 lang: 'zh-CN',
+                locales: {
+                    'zh-CN': 'zh-CN',
+                    'zh-TW': 'zh-CN',
+                    'en-US': 'en',
+                    'en': 'en'
+                },
             },
             {
                 frontmatter, route
