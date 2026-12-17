@@ -26,7 +26,7 @@
 
     "docs:convert": "node doc/scripts/ConvertChinese.js",
 
-    "predocs:dev": "pnpm run docs:convert -- --dev",
+    "predocs:dev": "pnpm run docs:convert",
     "docs:dev": "vitepress dev doc --host",
 
     "predocs:build": "pnpm run docs:convert",

@@ -1,37 +1,17 @@
 /**
  * ConvertChinese.js
- *
- * 将 doc/zh-CN/ 目录下的简体中文 .md 文件转换为繁体中文
- * 输出到 doc/zh-TW/ 目录，并自动生成繁体导航栏与侧边栏配置
+ * 将 doc/zh-CN/ 目录下的简体中文 .md 文件转换为繁体中文输出到 doc/zh-TW/ 目录
  *
  * 用法：
  * node doc/scripts/ConvertChinese.js
- *
- * 建议在 package.json 里配置：
- * "build": "node doc/scripts/ConvertChinese.js && vitepress build docs"
+ * （已在 package.json 中配置为 docs:convert / predocs:build / predocs:dev 脚本）
  */
 
-import { existsSync } from 'fs'
-import { join } from 'path'
-
-// 💡 智慧缓存检查：如果是本地开发（dev）环境，且繁体配置文件已经存在，就直接秒退出！
-const isDev = process.argv.includes('--dev') // 透过参数判断是不是从 dev 唤醒的
-const hasConfig = existsSync(join(process.cwd(), 'doc/zh-TW/config.zh-TW.json'))
-
-if (isDev && hasConfig) {
-    // 已经有繁体配置了，本地开发直接放行，不浪费时间重复翻译！
-    process.exit(0)
-}
-
-console.log('🔄 开始执行简转繁...')
-
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from 'fs'
-import { relative, dirname } from 'path'
+import { relative, dirname, join } from 'path'
 import { Converter } from 'opencc-js'
 
-// ─── 引入简体导航栏与侧边栏配置 ──────────────────────────────────────────────
-// 这里去掉副档名，让 Node.js 自动相容 .ts 或 .js
-import { cnNav, cnSidebar } from '../.vitepress/navSidebar.js'
+console.log('🔄 开始执行简转繁...')
 
 // ─── 配置 ─────────────────────────────────────────────────────────────────
 const SOURCE_DIR = 'doc/zh-CN'   // 简体中文文档根目录
@@ -52,41 +32,6 @@ const SKIP_FILES = [
 
 // ─── 初始化转换器 ─────────────────────────────────────────────────────────────
 const converter = Converter({ from: 'cn', to: 'twp' })
-// ─── 导航/侧边栏配置数据转换逻辑 ──────────────────────────────────────────────────
-
-/**
- * 递归转换 VitePress 的导航栏和侧边栏配置
- */
-function convertConfigData(data) {
-    if (Array.isArray(data)) {
-        return data.map(item => convertConfigData(item));
-    } else if (data !== null && typeof data === 'object') {
-        const newItem = { ...data };
-
-        // 1. 转换文本
-        if (newItem.text) {
-            newItem.text = converter(newItem.text);
-        }
-
-        // 2. 自动修正繁体版的链接路径
-        if (newItem.link && typeof newItem.link === 'string') {
-            // 排除外部链接（如 http://, https://）和已经处理过的路径
-            if (!newItem.link.startsWith('http') && !newItem.link.startsWith('/zh-TW')) {
-                // 根路径 "/" 映射为 "/zh-TW/"，其余普通路径加上 "/zh-TW" 前缀
-                newItem.link = newItem.link === '/' ? '/zh-TW/' : `/zh-TW${newItem.link}`;
-            }
-        }
-
-        // 3. 递归处理嵌套的子项目（items）
-        if (newItem.items) {
-            newItem.items = convertConfigData(newItem.items);
-        }
-
-        return newItem;
-    }
-    return data;
-}
-
 // ─── 转换逻辑 ─────────────────────────────────────────────────────────────────
 
 /**
@@ -316,35 +261,8 @@ function convertMarkdownFile() {
     }
 }
 
-// 自动生成繁体导航栏与侧边栏配置
-function convertNavAndSideBar() {
-    console.log('\n========================================')
-    console.log('⏳ 开始自动转换 nav 和 sidebar 配置...')
-    try {
-        const twNav = convertConfigData(cnNav)
-        const twSidebar = convertConfigData(cnSidebar)
-
-        const configResult = {
-            nav: twNav,
-            sidebar: twSidebar
-        }
-
-        // 写入到 doc/zh-TW/ 目录下
-        writeFileSync(
-            join(OUTPUT_DIR, 'config.zh-TW.json'),
-            JSON.stringify(configResult, null, 2),
-            'utf-8'
-        )
-        console.log('✅ 繁体配置已成功输出至 doc/zh-TW/config.zh-TW.json')
-    } catch (err) {
-        console.error(`❌ 生成繁体配置失败: ${err.message}`)
-    }
-    console.log('========================================')
-}
-
 function main() {
     convertMarkdownFile()
-    // convertNavAndSideBar()
 }
 
 main()
