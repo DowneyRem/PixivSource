@@ -2,7 +2,7 @@
 export const getPwaConfig = (base: string) => ({
     outDir: '.vitepress/dist',
     base: base,
-    registerType: 'autoUpdate' as const,
+    registerType: 'prompt' as const,
     includeAssets: ['favicon.png', 'favicon-180x180.png', 'favicon-192x192.png'],
     manifest: {
         name: 'Pixiv 书源',

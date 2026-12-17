@@ -3,7 +3,6 @@ import DefaultTheme from "vitepress/theme"
 import "vitepress-markdown-timeline/dist/theme/index.css" // 引入时间线样式
 import giscusTalk from 'vitepress-plugin-comment-with-giscus'
 import { useData, useRoute } from 'vitepress'
-import { useRegisterSW } from 'virtual:pwa-register/vue'
 
 import { h, watch } from "vue"
 import BackToTop from "./components/BackToTop.vue"
@@ -19,6 +18,7 @@ import HomeUnderline from "./components/HomeUnderline.vue"
 import ImportAction from "./components/ImportAction.vue"
 import ImportRedirect from "./components/ImportRedirect.vue"
 import NotFound from "./components/NotFound.vue"
+import PwaUpdatePrompt from "./components/PwaUpdatePrompt.vue"
 import Sponsor from "./components/Sponsor.vue"
 import TeamGroups from "./components/TeamGroups.vue"
 import UpdateTime from "./components/UpdateTime.vue"
@@ -37,11 +37,14 @@ export default {
             "not-found": () => h(NotFound),
             "doc-before": () => h(UpdateTime),
 
-            // 只有当不是 404 页面时，才渲染底部内容
-            "layout-bottom": !isNotFound ? () => h('div', null, [
-                h(FriendLinkFooter),
-                h(CustomFooter),
-            ]) : undefined,
+            // 404 页面不渲染页脚，但更新提示在所有页面都可用
+            "layout-bottom": () => {
+                const children = [h(PwaUpdatePrompt)]
+                if (!isNotFound) {
+                    children.unshift(h(FriendLinkFooter), h(CustomFooter))
+                }
+                return h('div', null, children)
+            },
 
             "doc-footer-before": () => h('div', null, [
                 h(BackToTop),
@@ -52,7 +55,6 @@ export default {
 
     setup() {
         // Get frontmatter and route
-        const { needRefresh, updateServiceWorker } = useRegisterSW()
         const { frontmatter } = useData()
         const route = useRoute()
 
