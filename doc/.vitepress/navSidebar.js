@@ -337,15 +337,15 @@ export const enSidebar = [
             { text: "➕ Add Novels", link: "/en/AddNovels" },
         ]
     },
-    {
-        text: "🅿️ Pixiv BookSource",
-        collapsed: true,
-        items: [
-            // { text: "🅿️ Pixiv Manual", link: "/en/Pixiv" },
-            // { text: "🆚 Comparison", link: "/PixivComparison" },
-            // { text: "⚙️ Settings", link: "/PixivSettings" },
-        ]
-    },
+    // {
+    //     text: "🅿️ Pixiv BookSource",
+    //     collapsed: true,
+    //     items: [
+    //         // { text: "🅿️ Pixiv Manual", link: "/en/Pixiv" },
+    //         // { text: "🆚 Comparison", link: "/PixivComparison" },
+    //         // { text: "⚙️ Settings", link: "/PixivSettings" },
+    //     ]
+    // },
     {
         text: "📖 Legado Guide",
         items: [
