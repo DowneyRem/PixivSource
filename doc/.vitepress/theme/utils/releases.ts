@@ -100,7 +100,8 @@ const PLATFORM_CONFIGS: Record<Platform, PlatformConfig> = {
 };
 
 // ── 缓存工具 ──
-const CACHE_PREFIX = 'release-cache:';
+// v2：缓存内容改为 markdown-it + DOMPurify 清洗后的安全 HTML，避免读取旧缓存
+const CACHE_PREFIX = 'release-cache:v2:';
 
 const hasStorage = () => typeof localStorage !== 'undefined';
 
