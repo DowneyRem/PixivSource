@@ -87,7 +87,7 @@ export default {
 
         // 彩虹背景动画样式
         const isHomePage = (path: string) =>
-            /^(index\.md|.*\/index\.md)$/.test(path)
+            /^(?:index\.md|(?:en|zh-TW)\/index\.md)$/.test(path)
         if (typeof window !== 'undefined') {
             watch(
                 () => router.route.data.relativePath,
