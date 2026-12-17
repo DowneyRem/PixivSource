@@ -397,9 +397,9 @@ function setDefaultSettings() {
     settings.PIC_SIZE = "original"      // 正文：图片大小
 
     settings.SHOW_ADULT = true          // 发现：显示 默认发现
-    settings.SHOW_ABOUT = true          // 发现：显示 书源相关
     settings.SHOW_FRONT = true          // 发现：显示 首页推荐作者
     settings.SHOW_FURRY = true          // 发现：显示 兽人小说推荐作者
+    settings.SHOW_ABOUT = true          // 发现：显示 书源相关
 
     settings.SHOW_DISCOVER = true       // 设置：显示 发现设置
     settings.SHOW_SETTINGS = true       // 设置：显示 发现设置

@@ -54,10 +54,10 @@ let discoverSetting = [
     {"发现设置": "text" },
     {"🔍 当前发现": "showSettingsDiscover()" },
     {"🔞 🚫 默认发现": "editSettings('SHOW_ADULT')" },
-    {"📚 🚫 书源相关": "editSettings('SHOW_ABOUT')" },
-
     {"🏠 🚫 首页作者": "editSettings('SHOW_FRONT')" },
+
     {"🦊 🚫 兽人小说": "editSettings('SHOW_FURRY')" },
+    {"📚 🚫 书源相关": "editSettings('SHOW_ABOUT')" },
     {"🐺 兽人作者": "updatePixivAuthors()" },
 ]
 

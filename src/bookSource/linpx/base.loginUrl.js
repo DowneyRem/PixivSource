@@ -97,9 +97,9 @@ const novelSettingsName = Object.assign({},
 )
 const discoverSettingsName = {
     "SHOW_ADULT": "🔞 默认发现",
-    "SHOW_ABOUT": "📚 书源相关",
     "SHOW_FRONT": "🏠 首页作者",
     "SHOW_FURRY": "🦊 兽人小说",
+    "SHOW_ABOUT": "📚 书源相关",
 }
 const menuSettingsName = {
     "SHOW_DISCOVER": "⚙️ 发现设置",
