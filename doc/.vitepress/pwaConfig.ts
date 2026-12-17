@@ -26,7 +26,6 @@ export const getPwaConfig = (base: string) => ({
     },
     generateSW: {
         globPatterns: ['**/*.{css,js,ico,woff2}'], // 只预缓存体积小且带哈希的脚本/样式与字体；图片走下方 runtimeCaching，避免首次安装下载几十 MB 图片
-        navigateFallback: `${base}index.html`, // 确保 SPA 路由跳转正常（兼容非根 base）
         runtimeCaching: [
             {
                 // 【新增】针对 HTML 页面使用 NetworkFirst 策略
