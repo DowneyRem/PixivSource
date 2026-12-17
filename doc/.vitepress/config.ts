@@ -22,7 +22,10 @@ export default withPwa(defineConfig({
     lang: "zh-CN",
     base: BASE,
     cleanUrls: true,
-    srcExclude: ['**/*Common*.md'],
+    srcExclude: [
+        '**/*Common*.md',
+        'ReadMe.md'
+    ],
     ignoreDeadLinks: false,
     appearance: true,
     lastUpdated: true,
