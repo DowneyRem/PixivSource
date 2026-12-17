@@ -1,0 +1,43 @@
+diff --git a/dist/index.mjs b/dist/index.mjs
+index 5f528397171cdbaf241ede9074b53a813fa1d1b6..3c104343b8314336b995fae0c08785de381399f6 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -9,17 +9,36 @@ import { InspectorPlugin } from "@unplugin-pwa/vite/plugins/inspector";
+ import { MainPlugin } from "@unplugin-pwa/vite/plugins/main";
+ import { AssetsPlugin } from "@unplugin-pwa/vite/plugins/pwa-assets";
+ import { VirtualModulesPlugin } from "@unplugin-pwa/vite/plugins/virtual-modules";
++import fs from "node:fs";
++import { createRequire } from "node:module";
+ import path from "node:path";
+ import { generateRegisterSW } from "@unplugin-pwa/core/generate-register-sw";
+-import { createVitePWAContext } from "@unplugin-pwa/vite/vite-context";
++import { createViteLegacyPWAContext, createVitePWAContext } from "@unplugin-pwa/vite/vite-context";
+ // src/utils.ts
+ function escapeStringRegexp(value) {
+ 	return value.replace(/[|\\{}()[\]^$+*?.]/g, "\\$&").replace(/-/g, "\\x2d");
+ }
+ // src/create-context.ts
++function resolveViteMajorVersion() {
++	try {
++		const req = createRequire(import.meta.url);
++		const viteEntry = createRequire(req.resolve("vitepress")).resolve("vite");
++		let dir = path.dirname(viteEntry);
++		for (let i = 0; i < 5; i++) {
++			const pkgPath = path.join(dir, "package.json");
++			if (fs.existsSync(pkgPath)) {
++				const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
++				if (pkg.name === "vite") return Number.parseInt(pkg.version.split(".")[0], 10);
++			}
++			dir = path.dirname(dir);
++		}
++	} catch {}
++	return 0;
++}
+ function createVitePressPWAContext(config) {
+ 	const pwa = config.pwa ?? {};
+-	const ctx = Object.assign(createVitePWAContext(true, pwa), { vitepress: {
++	const pwaCtx = resolveViteMajorVersion() >= 6 ? createVitePWAContext(true, pwa) : createViteLegacyPWAContext(pwa);
++	const ctx = Object.assign(pwaCtx, { vitepress: {
+ 		runtimeCachingAdded: false,
+ 		experimental: void 0
+ 	} });

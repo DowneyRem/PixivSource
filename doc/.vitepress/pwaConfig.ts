@@ -3,7 +3,7 @@ export const getPwaConfig = (base: string) => ({
     outDir: '.vitepress/dist',
     base: base,
     registerType: 'prompt' as const,
-    includeAssets: ['favicon.png', 'favicon-180x180.png', 'favicon-192x192.png'],
+    includeAssets: ['favicon.png'],
     manifest: {
         name: 'Pixiv 书源',
         short_name: 'PixivSource',
@@ -15,8 +15,7 @@ export const getPwaConfig = (base: string) => ({
         start_url: base,
         scope: base,
         icons: [
-            { src: 'favicon-192x192.png', sizes: '192x192', type: 'image/png' },
-            { src: 'favicon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+            { src: 'favicon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
             { src: 'favicon-180x180.png', sizes: '180x180', type: 'image/png' },
             { src: 'favicon-512x512.png', sizes: '512x512', type: 'image/png' },
         ],
@@ -25,7 +24,7 @@ export const getPwaConfig = (base: string) => ({
             { src: 'screenshot-mobile.png', sizes: '390x760', type: 'image/png', form_factor: 'narrow' as const, label: 'Pixiv 书源 - 移动版' },
         ],
     },
-    workbox: {
+    generateSW: {
         globPatterns: ['**/*.{css,js,ico,woff2}'], // 只预缓存体积小且带哈希的脚本/样式与字体；图片走下方 runtimeCaching，避免首次安装下载几十 MB 图片
         navigateFallback: `${base}index.html`, // 确保 SPA 路由跳转正常（兼容非根 base）
         runtimeCaching: [
