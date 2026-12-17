@@ -45,7 +45,7 @@ const SKIP_DIRS = [
     'zh-TW',    // 输出目录本身
 ]
 
-// 不需要转换的文件（文件名完全匹配）
+// 不需要转换的文件（相对于 doc/zh-CN 的路径）
 const SKIP_FILES = [
     "index.md"
 ]
@@ -268,8 +268,11 @@ function getAllMdFiles(dir, baseDir = dir) {
         if (stat.isDirectory()) {
             if (SKIP_DIRS.includes(entry)) continue
             files.push(...getAllMdFiles(fullPath, baseDir))
-        } else if (entry.endsWith('.md') && !SKIP_FILES.includes(entry)) {
-            files.push(fullPath)
+        } else if (entry.endsWith('.md')) {
+            const relPath = relative(baseDir, fullPath).replace(/\\/g, '/')
+            if (!SKIP_FILES.includes(relPath)) {
+                files.push(fullPath)
+            }
         }
     }
 
