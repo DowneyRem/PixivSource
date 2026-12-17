@@ -61,21 +61,12 @@ const legadoSidebar: SidebarItem = {
     items: cloneSidebarItems(legadoItems),
 }
 
-// ── Development / Sponsor ──
-const updateLogItem: SidebarItem = {
-    text: '📜 Updates',
-    link: link('/UpdateLog'),
-}
-
-const teamItem: SidebarItem = {
-    text: '👥 Dev Team',
-    link: link('/Team'),
-}
-
-const friendLinkItem: SidebarItem = {
-    text: '🤝 Friend Link',
-    link: link('/FriendLink'),
-}
+// ── Development  ──
+const devItems: SidebarItem[] = [
+    { text: '📜 Updates', link: link('/UpdateLog') },
+    { text: '👥 Dev Team', link: link('/Team') },
+    { text: '🤝 Friend Link', link: link('/FriendLink') },
+]
 
 const supportItem: SidebarItem = {
     text: '☕ Sponsor',
@@ -83,16 +74,8 @@ const supportItem: SidebarItem = {
 }
 
 const devNavItems: SidebarItem[] = [
-    updateLogItem,
-    teamItem,
-    friendLinkItem,
+    ...devItems,
     supportItem,
-]
-
-const devSidebarItems: SidebarItem[] = [
-    updateLogItem,
-    teamItem,
-    friendLinkItem,
 ]
 
 const devMenu: SidebarItem = {
@@ -102,9 +85,10 @@ const devMenu: SidebarItem = {
 
 const devSidebar: SidebarItem = {
     text: '🚧 Development',
-    items: cloneSidebarItems(devSidebarItems),
+    items: cloneSidebarItems(devItems),
 }
 
+// ── Sponsor ──
 const sponsorItems: SidebarItem[] = [supportItem]
 
 const sponsorSidebar: SidebarItem = {
