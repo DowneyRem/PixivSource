@@ -1,7 +1,7 @@
 import { renderMarkdown } from './renderMarkdown'
 
 // ── 类型定义 ──
-type Platform = 'github' | 'gitee' | string;
+export type Platform = 'github' | 'gitee';
 
 interface PlatformConfig {
     apiBase: string;
@@ -11,14 +11,87 @@ interface PlatformConfig {
     // 仓库路径解析
     normalizeRepoPath: (url: string) => string | null;
 
-    // 构建翻页 URL（可自定义）
-    buildFetchUrl: (repoPath: string, page: number, perPage: number) => string;
-
     // 转换单个 release（各平台字段差异在这里处理）
     transformRelease: (item: any, repoWebUrl: string) => any;
 
     // 是否需要反转数组（gitee 历史数据是倒序）
     shouldReverse?: boolean;
+}
+
+export interface RepoMeta {
+    platform: Platform;
+    repoPath: string;
+    apiUrl: string;
+    webUrl: string;
+}
+
+const RELEASE_PER_PAGE = 100
+const MAX_RELEASE_PAGES = 5
+const REQUEST_TIMEOUT_MS = 8000
+const TOTAL_FETCH_TIMEOUT_MS = 15000
+
+/**
+ * 解析仓库路径（owner/repo），保留大小写并移除 .git 后缀。
+ * 同时支持网页地址与 API 地址。
+ */
+const parseRepoPath = (urlField: string, platform: Platform): string | null => {
+    const raw = urlField?.trim()
+    if (!raw) return null
+
+    const withProtocol = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`
+
+    try {
+        const parsed = new URL(withProtocol)
+        const host = parsed.hostname.toLowerCase().replace(/^www\./, '')
+        const segments = parsed.pathname.split('/').filter(Boolean).map((segment) => {
+            try {
+                return decodeURIComponent(segment)
+            } catch {
+                return segment
+            }
+        })
+
+        let owner: string | undefined
+        let repo: string | undefined
+
+        if (platform === 'github') {
+            if (host === 'api.github.com') {
+                if (segments[0] !== 'repos') return null
+                owner = segments[1]
+                repo = segments[2]
+            } else if (host === 'github.com') {
+                owner = segments[0]
+                repo = segments[1]
+            } else {
+                return null
+            }
+        } else {
+            if (host !== 'gitee.com') return null
+            if (segments[0] === 'api' && segments[1] === 'v5' && segments[2] === 'repos') {
+                owner = segments[3]
+                repo = segments[4]
+            } else {
+                owner = segments[0]
+                repo = segments[1]
+            }
+        }
+
+        if (!owner || !repo) return null
+        repo = repo.replace(/\.git$/i, '')
+        if (!repo) return null
+
+        return `${owner}/${repo}`
+    } catch {
+        return null
+    }
+}
+
+/**
+ * 仅过滤源码归档类资源，避免误隐藏真实的 zip / tar.gz 安装包。
+ */
+const isSourceArchiveAsset = (name: unknown) => {
+    const lower = String(name || '').trim().toLowerCase()
+    return /^source\s*code(?:\s*\([^)]*\))?$/.test(lower) || /^source\.(?:zip|tar\.gz)$/.test(lower)
 }
 
 // ── 平台配置表 ──
@@ -28,10 +101,7 @@ const PLATFORM_CONFIGS: Record<Platform, PlatformConfig> = {
         webBase: 'https://github.com/',
         cacheTTL: 60 * 60 * 1000,
 
-        normalizeRepoPath: (url) => url.match(/github\.com\/([^/]+\/[^/]+)/)?.[1] || null,
-
-        buildFetchUrl: (repoPath, page, perPage) =>
-            `https://legado-repo.tnt-wwxs-tz.workers.dev?platform=github&repo=${encodeURIComponent(repoPath)}&per_page=${perPage}&page=${page}`,
+        normalizeRepoPath: (url) => parseRepoPath(url, 'github'),
 
         transformRelease: (item, repoWebUrl) => ({
             tag_name: item.tag_name,
@@ -40,10 +110,7 @@ const PLATFORM_CONFIGS: Record<Platform, PlatformConfig> = {
             body: renderMarkdown(item.body || ''),
             html_url: item.html_url,
             assets: (item.assets || [])
-                .filter((a: any) => {
-                    const name = (a.name || '').toLowerCase();
-                    return !name.endsWith('.zip') && !name.endsWith('.tar.gz');
-                })
+                .filter((a: any) => !isSourceArchiveAsset(a.name))
                 .map((a: any) => ({
                     id: a.id,
                     name: a.name,
@@ -59,17 +126,11 @@ const PLATFORM_CONFIGS: Record<Platform, PlatformConfig> = {
         cacheTTL: 30 * 60 * 1000,
         shouldReverse: true,
 
-        normalizeRepoPath: (url) => url.match(/gitee\.com\/([^/]+\/[^/]+)/)?.[1] || null,
-
-        buildFetchUrl: (repoPath, page, perPage) =>
-            `https://legado-repo.tnt-wwxs-tz.workers.dev?platform=gitee&repo=${encodeURIComponent(repoPath)}&per_page=${perPage}&page=${page}`,
+        normalizeRepoPath: (url) => parseRepoPath(url, 'gitee'),
 
         transformRelease: (item, repoWebUrl) => {
             const rawAssets = item.assets || [];
-            const filteredAssets = rawAssets.filter((asset: any) => {
-                const name = (asset.name || '').toLowerCase();
-                return !name.endsWith('.zip') && !name.endsWith('.tar.gz');
-            });
+            const filteredAssets = rawAssets.filter((asset: any) => !isSourceArchiveAsset(asset.name));
 
             const isPrerelease = item.prerelease ||
                 ['beta', 'alpha', 'pre'].some(k => String(item.tag_name).toLowerCase().includes(k));
@@ -138,113 +199,125 @@ export const writeCache = (key: string, data: any, ttl: number) => {
     }
 };
 
-// ── 翻页请求 ──
-export const fetchAllReleases = async (
-    platformOrUrl: Platform | string,
-    repoPathInput?: string
-): Promise<any[]> => {
+// ── Release 请求 ──
+const encodeRepoPath = (repoPath: string) =>
+    repoPath.split('/').map((part) => encodeURIComponent(part)).join('/')
 
-    let platform: Platform = 'github';
-    let repoPath = repoPathInput || '';
-
-    if (typeof platformOrUrl === 'string') {
-        if (platformOrUrl.includes('gitee')) platform = 'gitee';
-        const match = platformOrUrl.match(/repos\/([^/]+\/[^/]+)/i);
-        if (match) repoPath = match[1];
-    } else {
-        platform = platformOrUrl as Platform;
-    }
-
-    if (!repoPath) throw new Error('仓库路径解析失败');
-
-    const config = PLATFORM_CONFIGS[platform];
-    if (!config) throw new Error(`Unsupported platform`);
-
-    let attempts: string[] = [];
+const buildReleaseCandidateUrls = (
+    platform: Platform,
+    repoPath: string,
+    page: number,
+    perPage: number
+): string[] => {
+    const encodedRepoPath = encodeRepoPath(repoPath)
+    const query = `per_page=${perPage}&page=${page}`
 
     if (platform === 'gitee') {
-        attempts = [`https://gitee.com/api/v5/repos/${repoPath}/releases?per_page=100`];
-    } else {
-        attempts = [
-            `https://githubdl.furry.pub/https://api.github.com/repos/${repoPath}/releases?per_page=100`,
-
-            `https://legado-repo.tnt-wwxs-tz.workers.dev/?platform=github&repo=${encodeURIComponent(repoPath)}&per_page=100`,
-
-            `https://api.github.com/repos/${repoPath}/releases?per_page=100`
-        ];
+        return [
+            `https://gitee.com/api/v5/repos/${encodedRepoPath}/releases?${query}`,
+        ]
     }
 
-    for (const url of attempts) {
-        try {
-            console.log(`[尝试 ${platform}] ${url.substring(0, 75)}...`);
+    return [
+        `https://githubdl.furry.pub/https://api.github.com/repos/${encodedRepoPath}/releases?${query}`,
+        `https://legado-repo.tnt-wwxs-tz.workers.dev/?platform=github&repo=${encodeURIComponent(repoPath)}&per_page=${perPage}&page=${page}`,
+        `https://api.github.com/repos/${encodedRepoPath}/releases?${query}`,
+    ]
+}
 
+const fetchReleasePage = async (
+    platform: Platform,
+    repoPath: string,
+    page: number
+): Promise<any[]> => {
+    const attempts = buildReleaseCandidateUrls(platform, repoPath, page, RELEASE_PER_PAGE)
+    const deadline = Date.now() + TOTAL_FETCH_TIMEOUT_MS
+    let lastError: unknown = null
+
+    for (const url of attempts) {
+        const remaining = deadline - Date.now()
+        if (remaining <= 0) break
+
+        try {
             const res = await fetch(url, {
                 headers: {
                     'User-Agent': 'Legado-Download-Page',
                     'Accept': 'application/json'
                 },
-                signal: AbortSignal.timeout(12000)
-            });
+                cache: 'no-store',
+                signal: AbortSignal.timeout(Math.min(REQUEST_TIMEOUT_MS, remaining))
+            })
 
-            if (res.ok) {
-                const data = await res.json();
-                if (Array.isArray(data)) {
-                    console.log(`[成功 ${platform}] 使用: ${url.substring(0, 60)}...`);
-                    return config.shouldReverse ? data.reverse() : data;
-                }
+            if (!res.ok) {
+                lastError = new Error(`HTTP ${res.status}`)
+                console.warn(`[失败 ${platform}]`, url.substring(0, 60), `HTTP ${res.status}`)
+                continue
             }
+
+            const data = await res.json()
+            if (Array.isArray(data)) return data
+
+            lastError = new Error('响应不是数组')
+            console.warn(`[失败 ${platform}]`, url.substring(0, 60), '响应不是数组')
         } catch (e) {
-            console.warn(`[失败 ${platform}]`, url.substring(0, 60), e?.message);
+            lastError = e
+            console.warn(`[失败 ${platform}]`, url.substring(0, 60), (e as Error)?.message)
         }
     }
 
-    throw new Error(`所有通道均失败: ${platform}/${repoPath}`);
-};
+    const reason = lastError instanceof Error ? `: ${lastError.message}` : ''
+    throw new Error(`所有通道均失败: ${platform}/${repoPath} (page=${page})${reason}`)
+}
 
-// ── 带缓存的请求 ──
-export const fetchReleasesWithCache = async (
-    meta: { apiUrl: string; platform: Platform; webUrl: string },
-    item: { prerelease?: boolean }
-) => {
-    const config = PLATFORM_CONFIGS[meta.platform];
-    if (!config) throw new Error(`Unsupported platform: ${meta.platform}`);
+export const fetchAllReleases = async (repoUrlOrApiUrl: string): Promise<any[]> => {
+    if (!repoUrlOrApiUrl) throw new Error('仓库路径解析失败')
 
-    const cacheKey = meta.apiUrl;
-    const cached = readCache(cacheKey);
-    if (cached) return getTargetRelease(cached, item);
+    const meta = resolveRepoMeta(repoUrlOrApiUrl)
+    if (!meta) throw new Error('仓库路径解析失败')
 
-    // 提取 repoPath
-    const repoPath = config.normalizeRepoPath(meta.apiUrl) || config.normalizeRepoPath(meta.webUrl);
-    if (!repoPath) throw new Error('Cannot resolve repo path');
+    const config = PLATFORM_CONFIGS[meta.platform]
+    const releases: any[] = []
 
-    const rawData = await fetchAllReleases(meta.platform, repoPath);
-    const releases = rawData.map(r => config.transformRelease(r, meta.webUrl));
+    for (let page = 1; page <= MAX_RELEASE_PAGES; page++) {
+        let pageData: any[]
 
-    writeCache(cacheKey, releases, config.cacheTTL);
-    return getTargetRelease(releases, item);
-};
+        try {
+            pageData = await fetchReleasePage(meta.platform, meta.repoPath, page)
+        } catch (error) {
+            if (page === 1) throw error
+            console.warn(`[分页失败 ${meta.platform}]`, `page=${page}`, (error as Error)?.message)
+            break
+        }
 
-// ── 其他函数保持不变 ──
+        releases.push(...pageData)
+        if (pageData.length < RELEASE_PER_PAGE) break
+    }
+
+    return config.shouldReverse ? releases.reverse() : releases
+}
+
+// ── 目标 Release 选择 ──
 export const getTargetRelease = (releases: any[], item: { prerelease?: boolean }) => {
     if (!releases?.length) return null;
     return item.prerelease ? releases[0] : releases.find(r => !r.prerelease) || releases[0];
 };
 
-export const resolveRepoMeta = (urlField?: string | null) => {
-    if (!urlField) return null;
-    const url = urlField.trim().toLowerCase();
+export const resolveRepoMeta = (urlField?: string | null): RepoMeta | null => {
+    if (!urlField) return null
 
-    for (const [plat, config] of Object.entries(PLATFORM_CONFIGS)) {
-        const repoPath = config.normalizeRepoPath(url);
+    for (const platform of Object.keys(PLATFORM_CONFIGS) as Platform[]) {
+        const config = PLATFORM_CONFIGS[platform]
+        const repoPath = config.normalizeRepoPath(urlField)
         if (repoPath) {
             return {
-                platform: plat as Platform,
+                platform,
+                repoPath,
                 apiUrl: `${config.apiBase}${repoPath}/releases`,
                 webUrl: `${config.webBase}${repoPath}`,
-            };
+            }
         }
     }
-    return null;
+    return null
 };
 
 // ==================== 兼容旧代码导出 ====================
@@ -262,5 +335,5 @@ export const transformReleases = (rawData: any, platform: Platform, repoWebUrl?:
         console.warn(`[transformReleases] Unsupported platform: ${platform}`);
         return [];
     }
-    return rawData.map((item: any) => config.transformRelease(item, repoWebUrl || ''));
+    return (Array.isArray(rawData) ? rawData : []).map((item: any) => config.transformRelease(item, repoWebUrl || ''));
 };

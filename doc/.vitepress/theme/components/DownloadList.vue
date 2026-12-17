@@ -33,8 +33,8 @@
  *   changelog: "- 修复了 xxx\n- 新增了 yyy"
  */
 
-import { computed, onMounted, ref } from 'vue'
-import { useData } from 'vitepress'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useData, withBase } from 'vitepress'
 import DownloadCard from './DownloadCard.vue'
 import {
   resolveRepoMeta,
@@ -47,7 +47,7 @@ import {
   CACHE_TTL,
 } from '../utils/releases'
 
-const { frontmatter, lang } = useData()
+const { frontmatter, lang, localeIndex } = useData()
 
 // ---------- 多语言本地词典 ----------
 const i18n = {
@@ -89,7 +89,6 @@ const t = computed(() => {
 // ---------- 配置读取 ----------
 const legadoList = computed(() => frontmatter.value.legadoRepos || [])
 const thirdPartyList = computed(() => frontmatter.value.thirdPartyRepos || [])
-const repoList = computed(() => [...legadoList.value, ...thirdPartyList.value])
 
 // ---------- 全局开关 ----------
 const showAllRepos = ref(false)
@@ -123,6 +122,12 @@ const visibleLegadoList = computed(() =>
 const visibleThirdPartyList = computed(() =>
     showAllRepos.value ? thirdPartyList.value : thirdPartyList.value.filter(item => !item.hide)
 )
+const visibleRepoList = computed(() => [...visibleLegadoList.value, ...visibleThirdPartyList.value])
+
+const moreLink = computed(() => {
+  const locale = localeIndex.value
+  return withBase(locale && locale !== 'root' ? `/${locale}/Legado` : '/Legado')
+})
 
 // ---------- API 数据存储 ----------
 const releaseMap = ref({})
@@ -139,8 +144,11 @@ const getTargetReleaseForItem = (repoItem) => {
 // ---------- 拉取 Release ----------
 const fetchRepoRelease = async (repoItem) => {
   const repoKey = getRepoKey(repoItem)
+  if (!repoKey) return
+  if (releaseMap.value[repoKey] || loadingMap.value[repoKey]) return
+
   const meta = resolveRepoMeta(repoKey)
-  if (!repoKey || !meta) return
+  if (!meta) return
 
   const cacheKey = meta.apiUrl
   const cached = readCache(cacheKey)
@@ -152,7 +160,7 @@ const fetchRepoRelease = async (repoItem) => {
   loadingMap.value[repoKey] = true
 
   try {
-    const rawData = await fetchAllReleases(meta.apiUrl)   // 走你的 CF Worker
+    const rawData = await fetchAllReleases(meta.apiUrl)
     const releases = transformReleases(rawData, meta.platform, meta.webUrl)
 
     writeCache(cacheKey, releases, CACHE_TTL[meta.platform] || CACHE_TTL.github)
@@ -166,9 +174,15 @@ const fetchRepoRelease = async (repoItem) => {
   }
 }
 
-onMounted(() => {
-  Promise.all(repoList.value.map(fetchRepoRelease))
-})
+// 仅请求当前可见卡片；展开“显示所有”时再懒加载隐藏分支
+const fetchVisibleReleases = () => {
+  for (const item of visibleRepoList.value) {
+    void fetchRepoRelease(item)
+  }
+}
+
+onMounted(fetchVisibleReleases)
+watch(visibleRepoList, fetchVisibleReleases)
 </script>
 
 <template>
@@ -218,7 +232,7 @@ onMounted(() => {
   <div class="bottom-info-banner">
     <p class="more-link-text">
       {{ t.moreLink }}
-      <a href="Legado" class="banner-link"><span>{{ t.moreBtn }}</span></a>
+      <a :href="moreLink" class="banner-link"><span>{{ t.moreBtn }}</span></a>
     </p>
     <p class="copyright-text">{{ t.copyright }}</p>
   </div>
