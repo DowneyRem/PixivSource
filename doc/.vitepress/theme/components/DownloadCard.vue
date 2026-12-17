@@ -98,7 +98,7 @@ const i18n = {
   },
   'zh-TW': {
     changelog: '更新內容',
-    prerelease: '(预發布版)',
+    prerelease: '(預發布版)',
     goWeb: '前往網頁端下載',
     collapse: '收起部分版本 🔼',
     expand: '展開更多版本 ({count}+) 🔽',
