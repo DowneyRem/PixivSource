@@ -23,7 +23,7 @@ export default withPwa(defineConfig({
     base: BASE,
     cleanUrls: true,
     srcExclude: ['**/*Common*.md'],
-    ignoreDeadLinks: true,
+    ignoreDeadLinks: false,
     appearance: true,
     lastUpdated: true,
 

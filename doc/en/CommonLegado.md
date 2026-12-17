@@ -29,5 +29,4 @@
 ### ☁️ Remote Books (Optional) {#RemoteBooks}
 > [!TIP]
 >
-> **You can connect cloud drives that support WebDAV to read your cloud-hosted e-books directly within Legado. For details, see**
-> **☁️ [Remote Books](RemoteBooks.md)**
+> **You can connect cloud drives that support WebDAV to read your cloud-hosted e-books directly within Legado.**

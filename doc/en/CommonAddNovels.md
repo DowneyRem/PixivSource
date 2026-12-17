@@ -3,7 +3,7 @@
 [//]: # (> ▶️ For all features, check out the [Pixiv BookSource Manual]&#40;Pixiv.md&#41;.)
 
 
-### 🔍 [Search Novels](Pixiv.md#SearchNovel) {#SearchNovel}
+### 🔍 Search Novels {#SearchNovel}
 > [!NOTE]
 >
 > **Bookshelf -> Search (Magnifier Icon) -> Type Keywords -> Search -> Add to Bookshelf**
@@ -35,7 +35,7 @@ Tap on the search result to open the novel info page.
 Tap **[Add to Bookshelf]** to add the novel to bookshelf.
 
 
-### ⭐️ [Discover Novels](Pixiv.md#DiscoverNovel) {#DiscoverNovel}
+### ⭐️ Discover Novels {#DiscoverNovel}
 > [!NOTE]
 >
 > **Discovery -> Tap "Pixiv Novels" -> Pick what you want -> Add to Bookshelf**
@@ -59,7 +59,7 @@ Tap on any button to open the novel information.
 Tap **[Add to Bookshelf]** to add the novel to bookshelf.
 
 
-### 🔗 [Add URL](Pixiv.md#AddUrl) {#AddUrl}
+### 🔗 Add URL {#AddUrl}
 > [!NOTE]
 >
 > **Bookshelf -> Menu -> Add URL -> Paste Novel Link -> Add to Bookshelf**
@@ -101,7 +101,7 @@ Paste the link and tap OK to add the novel to bookshelf.
 ```
 
 
-### 🌐 [RSS Feed](Pixiv.md#RssSource) {#RssSource}
+### 🌐 RSS Feed {#RssSource}
 > [!NOTE]
 >
 > **RSS Feed -> Pixiv -> Open Novel Content Webpage / Series Catalog Webpage -> Add to Bookshelf**

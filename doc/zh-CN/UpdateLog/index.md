@@ -58,7 +58,7 @@ const pagePath = computed(() => page.value.relativePath.replace(/\.md$/, ""));
 
 
 ## ⚡️ 快速跳转 {#QuickJump}
-<!--@include: UpdateLog/CommonJump.md-->
+<!--@include: CommonJump.md-->
 
 
 ## ⏱️ 近期更新 {#Latest}
@@ -312,4 +312,4 @@ const pagePath = computed(() => page.value.relativePath.replace(/\.md$/, ""));
 
 
 ## ⚡️ 快速跳转 {#QuickJump2}
-<!--@include: UpdateLog/CommonJump.md-->
+<!--@include: CommonJump.md-->
