@@ -144,7 +144,6 @@ const defaultSidebar: SidebarItem[] = [
     toolSidebar,
     quickSidebar,
     pixivSidebar,
-    legadoSidebar,
     devSidebar,
     sponsorSidebar,
 ]
