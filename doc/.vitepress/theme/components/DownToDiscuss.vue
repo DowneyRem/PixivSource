@@ -11,51 +11,97 @@ const props = defineProps({
 
 const showDiscuss = ref(false);
 
+let resizeObserver = null;
+let targetElement = null;
+let resizeFrame = 0;
+let settleTimer = 0;
+
+const getTargetTop = (el) =>
+    Math.max(0, window.scrollY + el.getBoundingClientRect().top - 20);
+
+const scrollToTarget = (el) => {
+    window.scrollTo({
+        top: getTargetTop(el),
+        behavior: "smooth"
+    });
+};
+
+const stopTrackingTarget = () => {
+    resizeObserver?.disconnect();
+    resizeObserver = null;
+    targetElement = null;
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = 0;
+    window.clearTimeout(settleTimer);
+    settleTimer = 0;
+
+    window.removeEventListener("wheel", stopTrackingTarget);
+    window.removeEventListener("touchstart", stopTrackingTarget);
+    window.removeEventListener("keydown", stopTrackingTarget);
+    window.removeEventListener("pointerdown", stopTrackingTarget);
+};
+
+const scheduleAlignmentCheck = () => {
+    window.clearTimeout(settleTimer);
+    settleTimer = window.setTimeout(() => {
+        settleTimer = 0;
+        if (!targetElement) return;
+
+        if (Math.abs(window.scrollY - getTargetTop(targetElement)) <= 2) {
+            stopTrackingTarget();
+        } else {
+            scrollToTarget(targetElement);
+        }
+    }, 700);
+};
+
+const trackTargetExpansion = (el) => {
+    stopTrackingTarget();
+    targetElement = el;
+
+    resizeObserver = new ResizeObserver(() => {
+        if (!targetElement?.isConnected) {
+            stopTrackingTarget();
+            return;
+        }
+
+        if (resizeFrame) return;
+        resizeFrame = requestAnimationFrame(() => {
+            resizeFrame = 0;
+            if (targetElement) scrollToTarget(targetElement);
+        });
+    });
+    resizeObserver.observe(el);
+    resizeObserver.observe(document.body);
+
+    window.addEventListener("wheel", stopTrackingTarget, { passive: true });
+    window.addEventListener("touchstart", stopTrackingTarget, {
+        passive: true
+    });
+    window.addEventListener("keydown", stopTrackingTarget);
+    window.addEventListener("pointerdown", stopTrackingTarget, {
+        passive: true
+    });
+};
+
 /**
- * 核心逻辑：双段滚动
- * 1. 如果当前不在评论区，滚到评论区顶部（触发加载）
- * 2. 如果已在评论区，滚到页面最底部（直达输入框）
+ * 点击后只滚到评论区顶部，并在 Giscus iframe 异步撑高后继续对齐到同一位置
  */
 const scrollToComments = () => {
     const el = document.getElementById(props.targetId);
-    const totalHeight = document.documentElement.scrollHeight;
+    if (!el) return;
 
-    if (!el) {
-        window.scrollTo({ top: totalHeight, behavior: "smooth" });
-        return;
-    }
-
-    const scrollTop = window.scrollY;
-    const targetRect = el.getBoundingClientRect();
-    const targetTop = targetRect.top + scrollTop - 20;
-
-    // 判断逻辑：当前是否已经接近评论区顶部
-    const isAlreadyAtComments = Math.abs(scrollTop - targetTop) < 100;
-
-    // 决定滚动终点
-    const finalTarget = isAlreadyAtComments ? totalHeight : targetTop;
-
-    window.scrollTo({
-        top: finalTarget,
-        behavior: "smooth"
-    });
-
-    /**
-     * 补丁：针对 Giscus 异步加载高度变化的修正
-     */
-    const checkScrollEnd = () => {
-        const currentPos = window.scrollY + window.innerHeight;
-        const latestHeight = document.documentElement.scrollHeight;
-        // 如果没到底，再补一次
-        if (latestHeight - currentPos > 20) {
-            window.scrollTo({ top: latestHeight, behavior: "smooth" });
-        }
-    };
-
-    setTimeout(checkScrollEnd, 700);
+    trackTargetExpansion(el);
+    scrollToTarget(el);
 };
 
 const handleScroll = () => {
+    if (targetElement) {
+        showDiscuss.value = false;
+        scheduleAlignmentCheck();
+        return;
+    }
+
     const el = document.getElementById(props.targetId);
     if (!el) {
         showDiscuss.value = false;
@@ -67,8 +113,9 @@ const handleScroll = () => {
 
     // 接近底部 350px 时隐藏，避免挡住输入框
     const atBottom = (scrollY + innerHeight) > (scrollHeight - 350);
+    const reachedComments = scrollY >= getTargetTop(el) - 100;
 
-    showDiscuss.value = scrollY > 100 && !atBottom;
+    showDiscuss.value = scrollY > 100 && !atBottom && !reachedComments;
 };
 
 onMounted(() => {
@@ -78,6 +125,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
     window.removeEventListener("scroll", handleScroll);
+    stopTrackingTarget();
 });
 </script>
 
@@ -86,7 +134,7 @@ onBeforeUnmount(() => {
         <div class="discuss-btn-container" v-show="showDiscuss">
             <div
                 class="discuss-main"
-                title="直达底部评论"
+                title="跳转到评论区"
                 @click="scrollToComments"
             >
                 <svg class="icon" viewBox="0 0 1024 1024">
