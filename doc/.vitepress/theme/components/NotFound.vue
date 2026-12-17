@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { withBase, useRouter, useData, useRoute } from "vitepress";
 import { computed } from "vue";
+import pageRoutes from "virtual:site-page-routes";
 
 // --- 语言配置 ---
 const i18n = {
@@ -75,53 +76,62 @@ const i18n = {
   }
 };
 
-// --- 配置区域 ---
-const LANG_PREFIXES = Object.keys(i18n)
-    .filter(key => key !== 'zh-CN')
-    .map(key => key === 'en-US' ? 'en' : key);
-
 const router = useRouter();
 const route = useRoute();
-const { lang } = useData();
+const { lang, site } = useData();
+
+const localePrefixes = computed(() => {
+  const prefixes = new Set<string>();
+  for (const locale of Object.values(site.value.locales || {})) {
+    const link = typeof locale.link === 'string' ? locale.link : '';
+    const prefix = link.replace(/^\/+|\/+$/g, '');
+    if (prefix) prefixes.add(prefix);
+  }
+  return [...prefixes].sort((a, b) => b.length - a.length);
+});
+
+const stripLocalePrefix = (path: string) => {
+  for (const prefix of localePrefixes.value) {
+    if (path === `/${prefix}` || path.startsWith(`/${prefix}/`)) {
+      return path.slice(prefix.length + 1) || '/';
+    }
+  }
+  return path;
+};
 
 const isMultiLangPath = computed(() =>
-    LANG_PREFIXES.some(prefix => route.path.startsWith(`/${prefix}`))
+  localePrefixes.value.some(prefix =>
+    route.path === `/${prefix}` || route.path.startsWith(`/${prefix}/`)
+  )
 );
 
 const simplifiedPath = computed(() => {
-  const prefixRegex = new RegExp(`^\\/(${LANG_PREFIXES.join('|')})`);
-  let path = route.path.replace(prefixRegex, '');
+  let path = stripLocalePrefix(route.path);
   if (!path || path === '/') return '/';
   if (!path.startsWith('/')) path = '/' + path;
-  return path;
+  return path.replace(/\/+$/, '') || '/';
 });
 
 const currentLang = computed(() => (i18n[lang.value as keyof typeof i18n] ? lang.value : 'zh-CN'));
 const t = computed(() => i18n[currentLang.value as keyof typeof i18n]);
 
-// 关键：使用 import.meta.glob 获取所有页面（构建时静态分析，最可靠）
-// 仅需要页面路径列表，不要 eager: true，否则会把所有 md 页面打包进主 chunk
-// 仅扫描可路由页面，排除被 srcExclude 排除的 Common include 片段与仓库说明页
-const pages = import.meta.glob([
-    '/**/*.md',
-    '!/**/*Common*.md',
-    '!/ReadMe.md'
-    ]);
-const pageKeys = Object.keys(pages).map(key => key.replace(/^\//, '').replace(/\.md$/, ''));
+const normalizeRoutePath = (path: string) => {
+  let raw = path.split(/[?#]/)[0] || '/';
+  try {
+    raw = decodeURI(raw);
+  } catch {}
+  const clean = raw
+      .replace(/\/{2,}/g, '/')
+      .replace(/(^|\/)index$/i, '$1')
+      .replace(/\/+$/, '');
+  return clean ? (clean.startsWith('/') ? clean : `/${clean}`) : '/';
+};
+
+const pageRouteSet = new Set(pageRoutes.map(normalizeRoutePath));
 
 const shouldShowWip = computed(() => {
   if (!isMultiLangPath.value) return false;
-
-  let base = simplifiedPath.value;
-  if (base.endsWith('/')) base = base.slice(0, -1);
-  if (!base) base = '/';
-
-  const target = base === '/' ? 'index' : base.replace(/^\//, '');
-
-  return pageKeys.some(key => {
-    const cleanKey = key.replace(/\/index$/, '');
-    return cleanKey === target || cleanKey.endsWith(target) || target.endsWith(cleanKey);
-  });
+  return pageRouteSet.has(normalizeRoutePath(simplifiedPath.value));
 });
 
 const wip = computed(() => t.value.wip);
