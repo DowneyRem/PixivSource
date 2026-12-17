@@ -1,8 +1,8 @@
 <template>
   <div class="sponsor-wrapper">
-    <div v-if="links.length" class="links-container">
+    <div v-if="resolvedLinks.length" class="links-container">
       <a
-          v-for="(link, index) in links"
+          v-for="(link, index) in resolvedLinks"
           :key="'link-' + index"
           :href="link.url"
           target="_blank"
@@ -13,9 +13,9 @@
       </a>
     </div>
 
-    <div v-if="qrs.length" class="qrs-container">
+    <div v-if="resolvedQrs.length" class="qrs-container">
       <div
-          v-for="(qr, index) in qrs"
+          v-for="(qr, index) in resolvedQrs"
           :key="'qr-' + index"
           class="qr-card"
       >
@@ -33,23 +33,39 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 // 1. 引入 withBase
-import { withBase } from 'vitepress'
-const props = defineProps({
-  // 独立定义的链接按钮
-  links: {
-    type: Array,
-    default: () => [
-      { text: '爱发电', icon: '❤️', url: 'https://afdian.com/a/DowneyRem', color: '#946ce6' },
-      { text: '引力圈', icon: '💫', url: 'https://app.unifans.io/c/downeyrem', color: '#28235b' },
+import { useData, withBase } from 'vitepress'
+
+const { lang } = useData()
+
+const isEnglish = computed(() => (lang.value || '').toLowerCase().startsWith('en'))
+const isTraditionalChinese = computed(() => (lang.value || '').toLowerCase().startsWith('zh-tw'))
+const isSimplifiedChinese = computed(() => (lang.value || '').toLowerCase().startsWith('zh-cn'))
+
+const defaultLinks = computed(() => {
+  if (isEnglish.value) {
+    return [
+      { text: 'Afdian', icon: '❤️', url: 'https://afdian.com/a/DowneyRem', color: '#946ce6' },
       { text: 'GitHub Sponsors', icon: '🐙', url: 'https://github.com/sponsors/DowneyRem', color: '#000000' },
-      { text: 'Buy me a Coffee', icon: '☕️', url: 'https://ko-fi.com/downeyrem', color: '#ff5f5f' },
     ]
-  },
-  // 独立定义的二维码卡片
-  qrs: {
-    type: Array,
-    default: () => [
+  }
+  if (isTraditionalChinese.value) {
+    return [
+      { text: '愛發電', icon: '❤️', url: 'https://afdian.com/a/DowneyRem', color: '#946ce6' },
+      { text: 'GitHub Sponsors', icon: '🐙', url: 'https://github.com/sponsors/DowneyRem', color: '#000000' },
+    ]
+  }
+
+  return [
+    { text: '爱发电', icon: '❤️', url: 'https://afdian.com/a/DowneyRem', color: '#946ce6' },
+    { text: 'GitHub Sponsors', icon: '🐙', url: 'https://github.com/sponsors/DowneyRem', color: '#000000' },
+  ]
+})
+
+const defaultQrs = computed(() => {
+  if (isSimplifiedChinese.value) {
+    return [
       {
         name: '支付宝转账',
         image: './img/SponsorAlipay.png',
@@ -63,6 +79,20 @@ const props = defineProps({
     ]
   }
 })
+
+const props = defineProps({
+  // 独立定义的链接按钮
+  links: {
+    type: Array,
+  },
+  // 独立定义的二维码卡片
+  qrs: {
+    type: Array,
+  }
+})
+
+const resolvedLinks = computed(() => props.links ?? defaultLinks.value)
+const resolvedQrs = computed(() => props.qrs ?? defaultQrs.value)
 </script>
 
 <style scoped>
