@@ -91,49 +91,24 @@ const legadoSidebar: SidebarItem = {
     items: cloneSidebarItems(legadoItems),
 }
 
-// ── 开发动态 / 打赏记录 ──
-const updateLogItem: SidebarItem = {
-    text: '📜 更新日志',
-    link: link('/UpdateLog'),
-}
-
-const timeLineItem: SidebarItem = {
-    text: '🚀 项目进展',
-    link: link('/TimeLine'),
-}
-
-const beginningItem: SidebarItem = {
-    text: '🌱 项目起源',
-    link: link('/Beginning'),
-}
-
-const pixivWebApiItem: SidebarItem = {
-    text: '🔌 Pixiv Api',
-    link: link('/PixivWebApi'),
-}
-
-const teamItem: SidebarItem = {
-    text: '👥 开发团队',
-    link: link('/Team'),
-}
-
-const friendLinkItem: SidebarItem = {
-    text: '🤝 友情链接',
-    link: link('/FriendLink'),
-}
-
+// ── 开发动态  ──
 const devItems: SidebarItem[] = [
-    updateLogItem,
-    timeLineItem,
-    beginningItem,
-    pixivWebApiItem,
-    teamItem,
-    friendLinkItem,
+    { text: '📜 更新日志', link: link('/UpdateLog') },
+    { text: '🚀 项目进展', link: link('/TimeLine') },
+    { text: '🌱 项目起源', link: link('/Beginning') },
+    { text: '🔌 Pixiv Api', link: link('/PixivWebApi') },
+    { text: '👥 开发团队', link: link('/Team') },
+    { text: '🤝 友情链接', link: link('/FriendLink') },
 ]
+
+const supportItem: SidebarItem = {
+    text: '☕ 支持开发',
+    link: link('/Sponsor'),
+}
 
 const devMenu: SidebarItem = {
     text: '🚧 开发动态',
-    items: devItems,
+    items: [...devItems, supportItem],
 }
 
 const devSidebar: SidebarItem = {
@@ -142,14 +117,10 @@ const devSidebar: SidebarItem = {
     items: cloneSidebarItems(devItems),
 }
 
-const supportItem: SidebarItem = {
-    text: '☕ 支持开发',
-    link: link('/Sponsor'),
-}
-
+// ── 打赏记录 ──
 const sponsorItems: SidebarItem[] = [
     supportItem,
-    { text: '💵 打赏记录', link: `${BLOG}Sponsor` },
+    { text: '💵 打赏记录', link: `${BLOG}sponsor` },
 ]
 
 const sponsorSidebar: SidebarItem = {

@@ -80,63 +80,33 @@ const legadoSidebar: SidebarItem = {
     items: cloneSidebarItems(legadoItems),
 }
 
-// ── 開發動態 / 打賞記錄 ──
-const updateLogItem: SidebarItem = {
-    text: '📜 更新日誌',
-    link: link('/UpdateLog'),
-}
-
-const beginningItem: SidebarItem = {
-    text: '🌱 專案起源',
-    link: link('/Beginning'),
-}
-
-const teamItem: SidebarItem = {
-    text: '👥 開發團隊',
-    link: link('/Team'),
-}
-
-const friendLinkItem: SidebarItem = {
-    text: '🤝 友情連結',
-    link: link('/FriendLink'),
-}
+// ── 開發動態  ──
+const devItems: SidebarItem[] = [
+    { text: '📜 更新日誌', link: link('/UpdateLog') },
+    { text: '🚀 项目进展', link: link('/TimeLine') },
+    { text: '🌱 專案起源', link: link('/Beginning') },
+    { text: '🔌 Pixiv Api', link: link('/PixivWebApi') },
+    { text: '👥 開發團隊', link: link('/Team') },
+    { text: '🤝 友情連結', link: link('/FriendLink') },
+]
 
 const supportItem: SidebarItem = {
     text: '☕ 支援開發',
     link: link('/Sponsor'),
 }
 
-const blogItem: SidebarItem = {
-    text: '✍️ 作者部落格',
-    link: BLOG,
-}
-
-const devNavItems: SidebarItem[] = [
-    updateLogItem,
-    teamItem,
-    friendLinkItem,
-    supportItem,
-    blogItem,
-]
-
-const devSidebarItems: SidebarItem[] = [
-    updateLogItem,
-    beginningItem,
-    teamItem,
-    friendLinkItem,
-]
-
 const devMenu: SidebarItem = {
     text: '🚧 開發動態',
-    items: devNavItems,
+    items: [...devItems, supportItem],
 }
 
 const devSidebar: SidebarItem = {
     text: '開發動態',
-    collapsed: false,
-    items: cloneSidebarItems(devSidebarItems),
+    collapsed: true,
+    items: cloneSidebarItems(devItems),
 }
 
+// ── 打賞記錄 ──
 const sponsorItems: SidebarItem[] = [
     supportItem,
     { text: '💵 打賞記錄', link: `${BLOG}Sponsor` },
