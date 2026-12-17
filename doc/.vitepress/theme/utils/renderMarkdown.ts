@@ -1,132 +1,143 @@
 /**
- * 高级轻量 Markdown 解析器。
+ * 将 Release 更新说明等 Markdown 文本安全地转换为 HTML。
  *
- * 支持来自 JSON/API 文本中常见的两种换行形式：
- * - 真实换行：`\r\n`、`\r`、`\n`
- * - 字面量转义换行：`\\r\\n`、`\\r`、`\\n`
+ * 使用 markdown-it 解析（禁用原始 HTML），并通过 DOMPurify 做白名单清洗。
+ * 支持真实换行与字面量转义换行（`\\r\\n`、`\\r`、`\\n`）。
  */
+import MarkdownIt from 'markdown-it'
+import DOMPurify from 'dompurify'
+
+const md = MarkdownIt({
+    html: false,
+    breaks: true,
+    linkify: false,
+    typographer: false,
+})
+
+const STRONG_STYLE = 'font-weight:700;color:var(--vp-c-text-1);'
+const CODE_STYLE = 'background:var(--vp-c-bg-alt);padding:2px 6px;border-radius:4px;font-family:var(--vp-font-family-mono);font-size:0.85em;color:var(--vp-c-brand-1);border:1px solid var(--vp-c-divider)'
+const LINK_STYLE = 'color:var(--vp-c-brand-1);text-decoration:underline;'
+const BRACKET_BLOCK_RE = /^\[.+\]$/
+
+// 旧实现会把独占一行的 `[xxx]` 渲染为块级加粗提示，这里用块级规则保持同样效果
+md.block.ruler.before('paragraph', 'bracket_block', (state: any, startLine: number, _endLine: number, silent: boolean) => {
+    const start = state.bMarks[startLine] + state.tShift[startLine]
+    const end = state.eMarks[startLine]
+    const content = state.src.slice(start, end).trim()
+    if (!BRACKET_BLOCK_RE.test(content)) return false
+    if (silent) return true
+
+    state.line = startLine + 1
+    const token = state.push('bracket_block', 'strong', 0)
+    token.block = true
+    token.content = content
+    token.map = [startLine, state.line]
+    return true
+}, { alt: ['paragraph', 'reference', 'blockquote', 'list'] })
+
+// 保持与旧实现一致的渲染结构和内联样式，避免升级后视觉变化
+md.renderer.rules.bracket_block = (tokens, idx) => {
+    return `<strong style="display:block;margin:10px 0 4px;color:var(--vp-c-text-1);">${md.renderInline(tokens[idx].content)}</strong>`
+}
+
+md.renderer.rules.paragraph_open = () => ''
+
+md.renderer.rules.paragraph_close = (tokens, idx) => {
+    const token = tokens[idx]
+    if (token.level === 0) return '<br>'
+    const next = tokens[idx + 1]
+    return next?.type === 'paragraph_open' ? '<br>' : ''
+}
+
+md.renderer.rules.heading_open = (tokens, idx, options, env, self) => {
+    const token = tokens[idx]
+    const level = Number(token.tag.slice(1))
+    token.attrSet('style', `margin:12px 0 8px 0;font-weight:700;font-size:${1.4 - level * 0.1}rem;color:var(--vp-c-text-1);`)
+    return self.renderToken(tokens, idx, options)
+}
+
+md.renderer.rules.strong_open = (tokens, idx, options, env, self) => {
+    tokens[idx].attrSet('style', STRONG_STYLE)
+    return self.renderToken(tokens, idx, options)
+}
+
+md.renderer.rules.code_inline = (tokens, idx) => {
+    const token = tokens[idx]
+    return `<code style="${CODE_STYLE}">${md.utils.escapeHtml(token.content)}</code>`
+}
+
+md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
+    const token = tokens[idx]
+    token.attrSet('target', '_blank')
+    token.attrSet('rel', 'noopener noreferrer')
+    token.attrSet('style', LINK_STYLE)
+    return self.renderToken(tokens, idx, options)
+}
+
+md.renderer.rules.bullet_list_open = (tokens, idx, options, env, self) => {
+    tokens[idx].attrSet('style', 'padding-left:20px;margin:8px 0;display:block !important;list-style-type:disc !important;')
+    return self.renderToken(tokens, idx, options)
+}
+
+md.renderer.rules.ordered_list_open = (tokens, idx, options, env, self) => {
+    tokens[idx].attrSet('style', 'padding-left:20px;margin:8px 0;display:block !important;list-style-type:decimal !important;')
+    return self.renderToken(tokens, idx, options)
+}
+
+md.renderer.rules.list_item_open = (tokens, idx, options, env, self) => {
+    tokens[idx].attrSet('style', 'margin:4px 0;list-style-type:inherit !important;display:list-item !important;')
+    return self.renderToken(tokens, idx, options)
+}
+
+type Sanitizer = {
+    sanitize?: (html: string, config?: Record<string, unknown>) => string
+}
+
+const purifier = DOMPurify as unknown as Sanitizer
+
+const SANITIZE_CONFIG = {
+    ALLOWED_TAGS: [
+        'p', 'br', 'strong', 'b', 'em', 'i', 'del', 's', 'code', 'pre', 'blockquote',
+        'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'a', 'img', 'hr',
+        'table', 'thead', 'tbody', 'tr', 'th', 'td',
+    ],
+    ALLOWED_ATTR: ['href', 'target', 'rel', 'style', 'src', 'alt', 'title', 'class', 'align'],
+    ALLOW_DATA_ATTR: false,
+    ALLOW_UNKNOWN_PROTOCOLS: false,
+}
+
+export const sanitizeHtml = (html?: string | null): string => {
+    if (!html) return ''
+    if (typeof window === 'undefined' || typeof purifier.sanitize !== 'function') {
+        // SSR 环境没有 DOM；markdown-it 已禁用原始 HTML 并校验链接协议
+        return html
+    }
+    return purifier.sanitize(html, SANITIZE_CONFIG)
+}
+
 export const renderMarkdown = (mdText?: string | null) => {
     if (!mdText) return ''
 
     // 0. 预处理 Markdown 原文，避免包含字面量 \r\n 的更新日志被当成单行解析。
-    let normalizedText = normalizeMarkdownText(mdText)
+    const normalizedText = normalizeMarkdownText(mdText)
+    const html = md.render(normalizedText)
 
-    // 1. 基础 HTML 实体转义
-    let html = normalizedText
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-
-    // 2. 基础行内样式解析（优先在单行切分前处理完加粗和代码块）
-    html = html.replace(/`([^`\n]+)`/g, '<code style="background:var(--vp-c-bg-alt);padding:2px 6px;border-radius:4px;font-family:var(--vp-font-family-mono);font-size:0.85em;color:var(--vp-c-brand-1);border:1px solid var(--vp-c-divider)">$1</code>')
-    html = html.replace(/\*\*([^*]+)\*\*/g, '<strong style="font-weight:700;color:var(--vp-c-text-1);">$1</strong>')
-    // 严格限制超链接不跨行
-    html = html.replace(/\[([^\]\n]+)]\(([^)\n]+)\)/g, '<a href="$2" target="_blank" style="color:var(--vp-c-brand-1);text-decoration:underline;">$1</a>')
-
-    // 3. 核心：按行隔离扫描，从根本上杜绝跨行正则的误杀和吞噬
-    const lines = html.split('\n')
-    // listStack 记录当前已打开的 <ul> 层级对应的缩进宽度（每个元素是该层级列表项的缩进空格数）
-    const listStack: number[] = []
-    const processedLines: string[] = []
-
-    /**
-     * 将 tab 视为等宽缩进（这里按 4 个空格计算），返回该行的缩进宽度
-     */
-    const getIndentWidth = (raw: string) => {
-        const match = raw.match(/^[ \t]*/)
-        if (!match) return 0
-        return match[0].replace(/\t/g, '    ').length
-    }
-
-    /**
-     * 关闭所有已打开的 <ul>
-     */
-    const closeAllLists = () => {
-        while (listStack.length > 0) {
-            processedLines.push('</ul>')
-            listStack.pop()
-        }
-    }
-
-    /**
-     * 根据新行的缩进宽度，关闭比它更深（缩进更大）的列表层级
-     */
-    const closeDeeperLists = (indentWidth: number) => {
-        while (listStack.length > 0 && listStack[listStack.length - 1] > indentWidth) {
-            processedLines.push('</ul>')
-            listStack.pop()
-        }
-    }
-
-    for (let i = 0; i < lines.length; i++) {
-        const line = lines[i]
-        const trimmed = line.trim()
-
-        // 遇到空行
-        if (!trimmed) {
-            closeAllLists()
-            processedLines.push('')
-            continue
-        }
-
-        // A. 判定是否为标题：行首允许有空格，紧跟 1~6 个 #
-        const headingMatch = line.match(/^[ \t]*(#{1,6})\s+(.+)$/)
-        if (headingMatch) {
-            closeAllLists()
-            const level = headingMatch[1].length
-            const content = headingMatch[2]
-            processedLines.push(`<h${level} style="margin:12px 0 8px 0;font-weight:700;font-size:${1.4 - level * 0.1}rem;color:var(--vp-c-text-1);">${content}</h${level}>`)
-            continue
-        }
-
-        // B. 判定是否为无序列表项。
-        // 不管前面有多少个空格，只要看到 * 或 - 或 + 后面跟着空格，就判定为列表项。
-        const listMatch = line.match(/^([ \t]*)[*+-]\s+(.+)$/)
-        if (listMatch) {
-            const indentWidth = getIndentWidth(line)
-            const content = listMatch[2]
-
-            // 先关闭比当前缩进更深的层级
-            closeDeeperLists(indentWidth)
-
-            // 如果当前缩进比栈顶更深，说明是新的嵌套层级，开启新的 <ul>
-            if (listStack.length === 0 || listStack[listStack.length - 1] < indentWidth) {
-                processedLines.push('<ul style="padding-left:20px;margin:8px 0;display:block !important;list-style-type:disc !important;">')
-                listStack.push(indentWidth)
-            }
-
-            processedLines.push(`<li style="margin:4px 0;list-style-type:disc !important;display:list-item !important;">${content}</li>`)
-            continue
-        }
-
-        // C. 普通文本行（如果当前在列表里，说明列表断开了，需要全部闭合）
-        closeAllLists()
-
-        // 对于形如 [新增] 但前面没有 ### 的行进行兜底加粗（如果有的话）
-        if (/^\[.+]$/.test(trimmed)) {
-            processedLines.push(`<strong style="display:block;margin:10px 0 4px;color:var(--vp-c-text-1);">${trimmed}</strong>`)
-        } else {
-            // 普通文本追加原生换行标签
-            processedLines.push(`${line}<br>`)
-        }
-    }
-
-    // 兜底：关闭所有未闭合的 <ul>
-    closeAllLists()
-
-    // 4. 合并最终的 HTML。过滤掉由于空行产生的无用碎片，保证 DOM 的连续纯净
-    return processedLines.filter(line => line !== '').join('\n')
+    // 防御性清洗：即使 Markdown 中出现链接/图片等外部内容，也做白名单过滤。
+    return sanitizeHtml(html)
 }
 
 const normalizeMarkdownText = (mdText: string) => {
     let normalizedText = mdText.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
 
-    // JSON/API 中的 Markdown 有时会以字面量 "\\r\\n" 传入；这种情况下需要先还原成真实换行。
+    // 整段均为字面量转义换行（API 二次转义场景）时全部还原；
+    // 混合场景中只还原明确的字面量 \r\n，避免误改代码示例里的 \n。
     if (!normalizedText.includes('\n') && /\\[rn]/.test(normalizedText)) {
         normalizedText = normalizedText
             .replace(/\\r\\n/g, '\n')
             .replace(/\\n/g, '\n')
             .replace(/\\r/g, '\n')
+    } else if (/\\r\\n/.test(normalizedText)) {
+        normalizedText = normalizedText.replace(/\\r\\n/g, '\n')
     }
 
     return stripSingleMarkdownFence(normalizedText)
