@@ -1,5 +1,5 @@
-import { BLOG, cloneSidebarItems, localeLink } from './helpers'
-import type { NavItem, SidebarItem } from './types'
+import { BLOG, cloneSidebarItems, createSidebar, localeLink } from './helpers'
+import type { NavItem, SidebarItem, SidebarMulti } from './types'
 
 const link = localeLink('zh-TW')
 
@@ -75,8 +75,7 @@ const legadoMenu: SidebarItem = {
 }
 
 const legadoSidebar: SidebarItem = {
-    text: '通用教程',
-    collapsed: true,
+    text: '📖 閱讀指南',
     items: cloneSidebarItems(legadoItems),
 }
 
@@ -118,6 +117,19 @@ const sponsorSidebar: SidebarItem = {
     items: cloneSidebarItems(sponsorItems),
 }
 
+// ── 更新日志 ──
+const logSidebar: SidebarItem = {
+    text: '更新日誌',
+    base: link('/UpdateLog/'),
+    collapsed: false,
+    items: [
+        { text: '📜 更新日誌', link: '/' },
+        { text: '📜 日誌 2026', link: '2026' },
+        { text: '📜 日誌 2025', link: '2025' },
+        { text: '📜 日誌 2024', link: '2024' },
+    ],
+}
+
 // ── 導航 ──
 export const nav: NavItem[] = [
     homeMenu,
@@ -128,7 +140,7 @@ export const nav: NavItem[] = [
 ]
 
 // ── 側邊欄 ──
-export const sidebar: SidebarItem[] = [
+const defaultSidebar: SidebarItem[] = [
     toolSidebar,
     quickSidebar,
     pixivSidebar,
@@ -136,3 +148,39 @@ export const sidebar: SidebarItem[] = [
     devSidebar,
     sponsorSidebar,
 ]
+
+const legadoGuildSidebar: SidebarItem[] = [
+    toolSidebar,
+    legadoSidebar,
+    devSidebar,
+    sponsorSidebar,
+]
+
+const updateLogSidebar: SidebarItem[] = [
+    toolSidebar,
+    logSidebar,
+    devSidebar,
+    sponsorSidebar,
+]
+
+const developSidebar: SidebarItem[] = [
+    toolSidebar,
+    devSidebar,
+    sponsorSidebar,
+]
+
+// 阅读指南相关页面共用 legadoGuildSidebar
+const sidebarOverrides: SidebarMulti = {
+    [link('/UpdateLog/')]: updateLogSidebar,
+}
+
+// 阅读指南相关页面共用 legadoGuildSidebar
+for (const item of legadoItems) {
+    if (item.link) sidebarOverrides[item.link] = legadoGuildSidebar
+}
+// 开发相关页面共用 developSidebar
+for (const item of devItems.slice(1)) {
+    if (item.link) sidebarOverrides[item.link] = developSidebar
+}
+
+export const sidebar = createSidebar(defaultSidebar, sidebarOverrides)

@@ -129,9 +129,10 @@ const sponsorSidebar: SidebarItem = {
     items: cloneSidebarItems(sponsorItems),
 }
 
+// ── 更新日志 ──
 const logSidebar: SidebarItem = {
     text: '更新日志',
-    base: '/UpdateLog/',
+    base: link('/UpdateLog/'),
     collapsed: false,
     items: [
         { text: '📜 更新日志', link: '/' },
@@ -167,7 +168,7 @@ const linpxSidebar: SidebarItem[] = [
     sponsorSidebar,
 ]
 
-const generalSidebar: SidebarItem[] = [
+const legadoGuildSidebar: SidebarItem[] = [
     toolSidebar,
     legadoSidebar,
     devSidebar,
@@ -181,14 +182,25 @@ const updateLogSidebar: SidebarItem[] = [
     sponsorSidebar,
 ]
 
+const developSidebar: SidebarItem[] = [
+    toolSidebar,
+    devSidebar,
+    sponsorSidebar,
+]
+
 const sidebarOverrides: SidebarMulti = {
-    '/Linpx': linpxSidebar,
-    '/FurryNovel': linpxSidebar,
-    '/UpdateLog/': updateLogSidebar,
+    [link('/Linpx')]: linpxSidebar,
+    [link('/FurryNovel')]: linpxSidebar,
+    [link('/UpdateLog/')]: updateLogSidebar,
 }
 
+// 阅读指南相关页面共用 legadoGuildSidebar
 for (const item of legadoItems) {
-    if (item.link) sidebarOverrides[item.link] = generalSidebar
+    if (item.link) sidebarOverrides[item.link] = legadoGuildSidebar
+}
+// 开发相关页面共用 developSidebar
+for (const item of devItems.slice(1)) {
+    if (item.link) sidebarOverrides[item.link] = developSidebar
 }
 
 export const sidebar: SidebarMulti = createSidebar(defaultSidebar, sidebarOverrides)
