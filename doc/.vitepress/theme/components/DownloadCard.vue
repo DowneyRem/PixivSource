@@ -45,7 +45,7 @@
  */
 
 import { computed, nextTick, onMounted, ref, useSSRContext, watch } from 'vue'
-import { useData } from 'vitepress'
+import { useData, withBase } from 'vitepress'
 import {
   resolveRepoMeta,
   transformReleases,
@@ -257,6 +257,11 @@ const isRecommend = (assetName) => {
 
 const defaultDownloadUrl = (assetUrl, item) => assetUrl || item.url || ''
 
+const resolveIcon = (icon) => {
+  if (typeof icon !== 'string' || !icon) return icon
+  return /^https?:\/\//.test(icon) ? icon : withBase(icon)
+}
+
 const resolveDownloadUrl = (assetUrl, item) => {
   const resolver = props.getDownloadUrl || ((u) => u || '')
   let finalUrl = resolver(assetUrl, item)
@@ -294,7 +299,7 @@ const navToRepo = () => {
     </a>
 
     <div class="main-link-area" @click="navToRepo">
-      <img :src="cardItem.icon" class="card-icon" :alt="cardItem.name" />
+      <img :src="resolveIcon(cardItem.icon)" class="card-icon" :alt="cardItem.name" />
       <div class="header-main">
         <h4>{{ cardItem.name }}</h4>
         <p class="desc">{{ cardItem.desc }}</p>
