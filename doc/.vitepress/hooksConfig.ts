@@ -36,16 +36,17 @@ const _headers = `
   Pragma: no-cache
   Expires: 0
 
-# 2. 静态资源（哈希后的文件）：允许长期缓存
-# VitePress 默认会给 CSS/JS 加上哈希值，更新内容即更新文件名
-/*.js
-  Cache-Control: public, max-age=31536000, immutable
-/*.css
+# 2. 静态资源：仅 /assets/ 下的文件名带哈希，可长期缓存；public 目录下的图片文件名固定，不能设 immutable
+/assets/*
   Cache-Control: public, max-age=31536000, immutable
 /*.png
+  Cache-Control: public, max-age=86400
 /*.jpg
+  Cache-Control: public, max-age=86400
 /*.svg
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=86400
+/img/*
+  Cache-Control: public, max-age=86400
 
 # 3. 特殊资源（如 sitemap）
 /sitemap.xml
@@ -135,7 +136,6 @@ export function getBuildEndHook(isCF: boolean, isGitHub: boolean) {
         fs.writeFileSync(join(outDir, '_redirects'), rules.join('\n'))
         console.log(`✅  已生成 redirects 文件，包含 ${rules.length} 条大小写重定向规则。`)
 
-        // ==================== 优化 sitemap.xml ====================
         // ==================== 优化 sitemap.xml ====================
         const formatSitemap = () => {
             const sitemapPath = join(outDir, 'sitemap.xml')
