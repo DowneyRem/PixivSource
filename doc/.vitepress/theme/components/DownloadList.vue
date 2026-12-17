@@ -41,6 +41,7 @@ import {
   transformReleases,
   fetchAllReleases,
   getTargetRelease,
+  readCache,
   readStaleCache,
   writeCache,
   CACHE_TTL,
@@ -141,8 +142,14 @@ const fetchRepoRelease = async (repoItem) => {
   const meta = resolveRepoMeta(repoKey)
   if (!repoKey || !meta) return
 
-  loadingMap.value[repoKey] = true
   const cacheKey = meta.apiUrl
+  const cached = readCache(cacheKey)
+  if (cached) {
+    releaseMap.value[repoKey] = cached
+    return
+  }
+
+  loadingMap.value[repoKey] = true
 
   try {
     const rawData = await fetchAllReleases(meta.apiUrl)   // 走你的 CF Worker

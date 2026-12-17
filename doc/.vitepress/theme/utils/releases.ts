@@ -102,9 +102,40 @@ const PLATFORM_CONFIGS: Record<Platform, PlatformConfig> = {
 // ── 缓存工具 ──
 const CACHE_PREFIX = 'release-cache:';
 
-export const readCache = (key: string) => { /* ... 保持不变 */ };
-export const readStaleCache = (key: string) => { /* ... 保持不变 */ };
-export const writeCache = (key: string, data: any, ttl: number) => { /* ... 保持不变 */ };
+const hasStorage = () => typeof localStorage !== 'undefined';
+
+const readEntry = (key: string): { time: number; ttl: number; data: any } | null => {
+    if (!hasStorage()) return null;
+    try {
+        const raw = localStorage.getItem(CACHE_PREFIX + key);
+        if (!raw) return null;
+        const entry = JSON.parse(raw);
+        if (!entry || !Array.isArray(entry.data)) return null;
+        return entry;
+    } catch {
+        return null;
+    }
+};
+
+export const readCache = (key: string) => {
+    const entry = readEntry(key);
+    if (!entry) return null;
+    return Date.now() - entry.time < entry.ttl ? entry.data : null;
+};
+
+export const readStaleCache = (key: string) => {
+    const entry = readEntry(key);
+    return entry ? entry.data : null;
+};
+
+export const writeCache = (key: string, data: any, ttl: number) => {
+    if (!hasStorage()) return;
+    try {
+        localStorage.setItem(CACHE_PREFIX + key, JSON.stringify({ time: Date.now(), ttl, data }));
+    } catch {
+        // localStorage 满了或被禁用时静默忽略，不影响正常展示
+    }
+};
 
 // ── 翻页请求 ──
 export const fetchAllReleases = async (
