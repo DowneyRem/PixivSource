@@ -1,19 +1,38 @@
 import type {SiteConfig} from 'vitepress'
-import {execSync} from 'child_process'
+import {execFile} from 'child_process'
+import {promisify} from 'util'
 import fs from 'fs'
 import {join, relative} from 'path'
+
+const execFileAsync = promisify(execFile)
+
+// 繁体页 Git 时间缓存（同一会话中每个源文件只查询一次）
+const gitTimestampCache = new Map<string, number | null>()
+
+const getGitTimestamp = async (filePath: string): Promise<number | null> => {
+    if (gitTimestampCache.has(filePath)) return gitTimestampCache.get(filePath)!
+
+    let time: number | null = null
+    try {
+        const {stdout} = await execFileAsync(
+            'git',
+            ['log', '-1', '--format=%ct', '--', filePath],
+            {windowsHide: true, timeout: 5000}
+        )
+        const timestamp = parseInt(stdout.trim(), 10)
+        if (timestamp) time = timestamp * 1000
+    } catch {}
+
+    gitTimestampCache.set(filePath, time)
+    return time
+}
 
 // 繁体版 Git 时间穿透补丁
 export async function transformPageData(pageData: any) {
     const { relativePath } = pageData
     if (relativePath?.startsWith('zh-TW/')) {
         const cnPath = join('doc', 'zh-CN', relativePath.replace(/^zh-TW\//, ''))
-        let time: number | null = null
-
-        try {
-            const gitTime = execSync(`git log -1 --format=%ct "${cnPath}"`, { stdio: ['pipe', 'pipe', 'ignore'] }).toString().trim()
-            if (gitTime) time = parseInt(gitTime, 10) * 1000
-        } catch {}
+        let time = await getGitTimestamp(cnPath)
 
         if (!time) {
             try { time = fs.statSync(join('doc', relativePath)).mtimeMs } catch {}
