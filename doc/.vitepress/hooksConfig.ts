@@ -255,17 +255,6 @@ export function getBuildEndHook(isCF: boolean, isGitHub: boolean) {
         const rules = [
             '/sitemap.xml  /sitemap.xml  200',
             '/robots.txt  /robots.txt  200',
-
-            // 旧路径迁移
-            `/DownloadLegado  /Download  301`,
-            `/downloadlegado  /Download  301`,
-            `/zh-TW/DownloadLegado  /zh-TW/Download  301`,
-            `/zh-TW/downloadlegado  /zh-TW/Download  301`,
-            `/en/DownloadLegado  /en/Download  301`,
-            `/en/downloadlegado  /en/Download  301`,
-
-            '/ReadMe  /  301',
-            '/readme  /  301'
         ]
 
         const scan = (dir: string) => {
