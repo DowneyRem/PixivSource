@@ -385,17 +385,16 @@ function seriesUnWatch() {
     }
 }
 
-function seriesWatchFactory(code) {
-    if (code === undefined) code = 1
+function seriesWatchFactory() {
     let novel = getNovel()
     if (!novel.seriesId) {
         return sleepToast(`📃 追更系列\n\n⚠️ 【${novel.title}】非系列小说，无法加入追更列表`)
     }
 
-    let lastStatus = getFromCacheObject(`watch${novel.seriesId}`)
-    if (lastStatus === true) code = 0
-    if (code === 0) seriesUnWatch()
-    else if (code === 1) seriesWatch()
+    let novelObj = getAjaxJson(urlSeriesDetailed(novel.seriesId))
+    if (novelObj.body.isWatched) seriesUnWatch()
+    else seriesWatch()
+    try { java.reLoginView() } catch (e) {}
 }
 
 function userFollow(restrict) {
