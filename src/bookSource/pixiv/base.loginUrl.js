@@ -399,17 +399,33 @@ function seriesWatchFactory() {
 
 function userFollow(restrict) {
     if (restrict === undefined) restrict = 0
+    let isFollowed
     let novel = getNovel()
     let resp = getPostBody(
         "https://www.pixiv.net/bookmark_add.php",
         `mode=add&type=user&user_id=${novel.userId}&tag=""&restrict=${restrict}&format=json`
     )
     if (resp.error) {
-        sleepToast(`⭐️ 关注作者\n\n⚠️ 关注【${novel.userName}】失败\n已打开浏览器，请(上滑)手动关注`, 1)
-        java.startBrowserAwait(`${urlUserUrl(novel.userId)},
-        {"User-Agent": ${getWebViewUA()}}}`, `关注${novel.userName}`, false)
+        sleepToast(`⭐️ 关注作者\n\n⚠️ 关注【${novel.userName}】失败\n已打开浏览器，请手动关注`, 1)
+        let headers = getFromCacheObject("pixivHeaders")
+        headers["User-Agent"] = getWebViewUA()
+        java.startBrowserAwait(`${urlUserUrl(novel.userId)}, ${JSON.stringify({headers: headers})}`, `关注${novel.userName}`)
+
+        let userObj = getAjaxJson(urlUserDetailed(novel.userId), true)
+        let novelObj = getAjaxJson(urlNovelDetailed(novel.id))
+        isFollowed = novelObj.body.isFollowed = userObj.body.isFollowed
+        putInCacheObject(urlNovelDetailed(novel.id), novelObj, cacheSaveSeconds)
+
+    } else {
+        let userObj = getAjaxJson(urlUserDetailed(novel.userId))
+        let novelObj = getAjaxJson(urlNovelDetailed(novel.id))
+        isFollowed = novelObj.body.isFollowed = userObj.body.isFollowed = true
+        putInCacheObject(urlUserDetailed(novel.userId), userObj, cacheSaveSeconds)
+        putInCacheObject(urlNovelDetailed(novel.id), novelObj, cacheSaveSeconds)
     }
-    sleepToast(`⭐️ 关注作者\n\n✅ 已关注【${novel.userName}】`)
+
+    if (isFollowed) sleepToast(`⭐️ 关注作者\n\n✅ 已关注【${novel.userName}】`, 1)
+    else sleepToast(`⭐️ 关注作者\n\n⚠️ 关注【${novel.userName}】失败`, 1)
 }
 
 function userUnFollow() {
