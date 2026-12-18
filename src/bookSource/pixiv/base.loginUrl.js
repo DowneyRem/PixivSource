@@ -470,17 +470,16 @@ function userBlock() {
     let novel = getNovel()
     let authorsMap = getFromCacheMap("blockAuthorMap")
 
-    let novel = getNovel()
     if (authorsMap.has(String(novel.userId))) {
         authorsMap.delete(String(novel.userId))
-        sleepToast(`🚫 屏蔽作者\n\n✅ 已取消屏蔽【${novel.userName}】\n现已恢复显示其小说`)
+        sleepToast(`✅ 取消屏蔽作者\n\n✅ 已取消屏蔽【${novel.userName}】\n现已恢复显示其小说`)
     } else if (!!novel.userId) {
         authorsMap.set(String(novel.userId), novel.userName)
         sleepToast(`🚫 屏蔽作者\n\n✅ 本地已屏蔽【${novel.userName}】\n今后不再显示其小说`)
     }
 
-    authors = Array.from(authorsMap.keys())
-    putInCacheObject("blockAuthorList", authors)
+    let blockAuthorList = Array.from(authorsMap.keys())
+    putInCacheObject("blockAuthorList", blockAuthorList)
     putInCacheMap("blockAuthorMap", authorsMap)
     try { java.reLoginView() } catch (e) {}
 }
