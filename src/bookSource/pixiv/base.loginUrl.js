@@ -429,17 +429,33 @@ function userFollow(restrict) {
 }
 
 function userUnFollow() {
+    let isFollowed
     let novel = getNovel()
     let resp = getPostBody(
         "https://www.pixiv.net/rpc_group_setting.php",
         `mode=del&type=bookuser&id=${novel.userId}`
     )
-    if (resp.error === true) {
-        sleepToast(`⭐️ 关注作者\n\n⚠️ 取消关注【${novel.userName}】失败`, 1)
-        shareFactory("author")
+    if (resp.error) {
+        sleepToast(`🚫 取消关注作者\n\n⚠️ 取消关注【${novel.userName}】失败\n已打开浏览器，请(上滑)手动取消关注`, 1)
+        let headers = getFromCacheObject("pixivHeaders")
+        headers["User-Agent"] = getWebViewUA()
+        java.startBrowserAwait(`${urlUserUrl(novel.userId)}, ${JSON.stringify({headers: headers})}`, `关注${novel.userName}`)
+
+        let userObj = getAjaxJson(urlUserDetailed(novel.userId), true)
+        let novelObj = getAjaxJson(urlNovelDetailed(novel.id))
+        isFollowed = novelObj.body.isFollowed = userObj.body.isFollowed
+        putInCacheObject(urlNovelDetailed(novel.id), novelObj, cacheSaveSeconds)
+
     } else {
-        sleepToast(`⭐️ 关注作者\n\n✅ 已取消关注【${novel.userName}】`)
+        let userObj = getAjaxJson(urlUserDetailed(novel.userId))
+        let novelObj = getAjaxJson(urlNovelDetailed(novel.id))
+        isFollowed =  novelObj.body.isFollowed = userObj.body.isFollowed = false
+        putInCacheObject(urlUserDetailed(novel.userId), userObj, cacheSaveSeconds)
+        putInCacheObject(urlNovelDetailed(novel.id), novelObj, cacheSaveSeconds)
     }
+
+    if (isFollowed) sleepToast(`🚫 取消关注作者\n\n⚠️ 取消关注【${novel.userName}】失败`, 1)
+    else sleepToast(`🚫 取消关注作者\n\n✅ 已取消关注【${novel.userName}】`)
 }
 
 function userFollowFactory() {
