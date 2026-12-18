@@ -175,6 +175,7 @@ function novelBookmarkAdd() {
 
         let novelObj = getAjaxJson(urlNovelDetailed(novel.id))
         novelObj.body.isBookmark = true
+        novelObj.body.isBookmarkPrivate = Boolean(restrict)
         putInCacheObject(urlNovelDetailed(novel.id), novelObj, cacheSaveSeconds)
     }
 
@@ -183,6 +184,7 @@ function novelBookmarkAdd() {
     } else {
         sleepToast(`❤️ 公开收藏\n\n✅ 已公开收藏\n${novel.title}`)
     }
+    try { java.reLoginView() } catch (e) {}
 }
 
 function getNovelBookmarkId(novelId) {
@@ -218,9 +220,12 @@ function novelBookmarkDelete() {
         putInCacheObject("likeNovels", likeNovels)
 
         let novelObj = getAjaxJson(urlNovelDetailed(novel.id))
+        novelObj.body.bookmarkData = null
         novelObj.body.isBookmark = false
+        novelObj.body.isBookmarkPrivate = false
         putInCacheObject(urlNovelDetailed(novel.id), novelObj, cacheSaveSeconds)
     }
+    try { java.reLoginView() } catch (e) {}
 }
 
 function novelsBookmarkDelete() {
@@ -295,6 +300,7 @@ function novelsBookmarkAdd() {
 
                 let novelObj = getAjaxJson(urlNovelDetailed(novelId))
                 novelObj.body.isBookmark = true
+                novelObj.body.isBookmarkPrivate = false
                 putInCacheObject(urlNovelDetailed(novelId), novelObj, cacheSaveSeconds)
             }
         }
@@ -422,6 +428,7 @@ function userFollowFactory() {
 }
 
 function userBlock() {
+    let novel = getNovel()
     let authorsMap = getFromCacheMap("blockAuthorMap")
 
     let novel = getNovel()
@@ -436,6 +443,7 @@ function userBlock() {
     authors = Array.from(authorsMap.keys())
     putInCacheObject("blockAuthorList", authors)
     putInCacheMap("blockAuthorMap", authorsMap)
+    try { java.reLoginView() } catch (e) {}
 }
 
 // 拆分长评论
