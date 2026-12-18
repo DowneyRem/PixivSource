@@ -132,7 +132,6 @@ function getNovel() {
 
 function getPostBody(url, body, headers) {
     if (headers === undefined) headers = getFromCacheObject("pixivHeaders")
-    // if (headers === undefined) headers = getFromCacheObject("headers")
     if (isJsonString(body)) {
         headers["content-type"] = "application/json; charset=utf-8"
     } else if (typeof body === "string") {
@@ -423,15 +422,7 @@ function userFollowFactory() {
 }
 
 function userBlock() {
-    let authors = getFromCacheObject("blockAuthorList")
-    if (!authors) authors = []
     let authorsMap = getFromCacheMap("blockAuthorMap")
-    if (!authorsMap || authorsMap.size === 0) {
-        authorsMap = new Map()
-        authors.forEach(author => {
-            authorsMap.set(author, getAjaxJson(urlUserDetailed(author)).body.name)
-        })
-    }
 
     let novel = getNovel()
     if (authorsMap.has(String(novel.userId))) {
@@ -445,8 +436,6 @@ function userBlock() {
     authors = Array.from(authorsMap.keys())
     putInCacheObject("blockAuthorList", authors)
     putInCacheMap("blockAuthorMap", authorsMap)
-    // source.setVariable(authors.toString())
-    // sleepToast(JSON.stringify(authors))
 }
 
 // 拆分长评论
