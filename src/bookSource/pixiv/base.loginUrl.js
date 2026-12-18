@@ -1120,9 +1120,11 @@ function editSettings(settingName) {
     }
     putInCacheObject("pixivSettings", settings)
 
+    // 切换开关与按钮：开关显示当前状态，按钮显示点击后的动作
+    // SWITCH_EMOJI === true 为按钮模式，false 为开关模式
     if (settingName === "SWITCH_EMOJI") {
         msg = `\n\n${statusMsg(status)}　${settingsName[settingName]}\n`
-        msg += status? "设置表情对应点击设置后状态" : "设置表情对应当前设置状态"
+        msg += status? "当前为【按钮模式】\n表情显示【点击后动作】" : "当前为【开关模式】\n表情显示【当前的状态】"
 
     } else if (settingName === "FAST") {
         checkSettings(settings)
