@@ -352,9 +352,11 @@ function seriesWatch() {
         watchedSeries.push(Number(novel.seriesId))
         putInCacheObject("watchedSeries", watchedSeries)
 
-        let novelObj = getAjaxJson(urlSeriesDetailed(novel.seriesId))
-        novelObj.body.isWatched = true
-        putInCacheObject(urlSeriesDetailed(novel.seriesId), novelObj, cacheSaveSeconds)
+        let novelObj = getAjaxJson(urlNovelDetailed(novel.id))
+        let seriesObj = getAjaxJson(urlSeriesDetailed(novel.seriesId))
+        novelObj.body.seriesNavData.isWatched = novelObj.body.isWatched = seriesObj.body.isWatched = true
+        putInCacheObject(urlNovelDetailed(novel.id), novelObj, cacheSaveSeconds)
+        putInCacheObject(urlSeriesDetailed(novel.seriesId), seriesObj, cacheSaveSeconds)
     }
 }
 
@@ -375,9 +377,11 @@ function seriesUnWatch() {
         watchedSeries = watchedSeries.filter(item => item !== Number(novel.seriesId))
         putInCacheObject("watchedSeries", watchedSeries)
 
-        let novelObj = getAjaxJson(urlSeriesDetailed(novel.seriesId))
-        novelObj.body.isWatched = false
-        putInCacheObject(urlSeriesDetailed(novel.seriesId), novelObj, cacheSaveSeconds)
+        let novelObj = getAjaxJson(urlNovelDetailed(novel.id))
+        let seriesObj = getAjaxJson(urlSeriesDetailed(novel.seriesId))
+        novelObj.body.isWatched = seriesObj.body.isWatched = false
+        putInCacheObject(urlNovelDetailed(novel.id), novelObj, cacheSaveSeconds)
+        putInCacheObject(urlSeriesDetailed(novel.seriesId), seriesObj, cacheSaveSeconds)
     }
 }
 
