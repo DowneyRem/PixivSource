@@ -36,18 +36,6 @@ if (BOOK) {
     ]
 }
 
-let novel = [
-    {"章节名称": "text" },
-    {"❤️ ㊙️ 收藏本章": "novelBookmarkAdd()" },
-    {"📃 🚫 追更系列": "seriesWatchFactory()" },
-    {"❤️ 收藏系列": "novelsBookmarkAdd()" },
-
-    {"🖤 取消收藏": "novelsBookmarkDelete()" },
-    {"⭐️ ⚫️ 关注作者": "userFollowFactory()"},
-    {"🚫 ⭕️ 屏蔽作者": "userBlock()"},
-]
-
-if (settings.SHOW_QUESTION && BOOK) {
 let getNovelId = () => {
     try { return chapter.url.match(/novel\/(\d+)/)[1] } catch(e) {}
     try { return chapter.url.match(/\d+/)[0] } catch(e) {}
@@ -59,6 +47,52 @@ let getNovelData = (novelId) => {
     return {}
 }
 
+
+let novel = [{"章节名称": "text"}]
+if (BOOK) {
+    let novelData = getNovelData(getNovelId())
+    if (!novelData.isBookmark) {
+        novel.push({"❤️ 公开收藏": "novelBookmarkAdd()"})
+    } else if (!novelData.isBookmarkPrivate) {
+        novel.push({"㊙️ 私密收藏": "novelBookmarkAdd()"})
+    } else if (novelData.isBookmarkPrivate){
+        novel.push({"❤️ 公开收藏": "novelBookmarkAdd()"})
+    }
+
+    let isWatched = novelData.isWatched
+    if (isWatched === undefined) {
+        isWatched = getAjaxJson(urlSeriesDetailed(novelData.seriesId)).body.isWatched
+    }
+    if (!isWatched) {
+        novel.push({"📃 追更系列": "seriesWatchFactory()"})
+    } else {
+        novel.push({"🚫 取消追更": "seriesWatchFactory()"})
+    }
+
+    novel = novel.concat([
+        {"❤️ 收藏系列": "novelsBookmarkAdd()"},
+        {"🖤 取消收藏": "novelsBookmarkDelete()"},
+    ])
+
+    let isFollowed = novelData.isFollowed
+    if (isFollowed === undefined) {
+        isFollowed = getAjaxJson(urlUserDetailed(novelData.userId)).body.isFollowed
+    }
+    if (!isFollowed) {
+        novel.push({"⭐️ 关注作者": "userFollowFactory()"})
+    } else {
+        novel.push({"🚫 取关作者": "userFollowFactory()"})
+    }
+
+    let isBlocked = getFromCacheMap("blockAuthorMap").has(novelData.userId)
+    if (!isBlocked) {
+        novel.push({"🚫 屏蔽作者": "userBlock()"})
+    } else {
+        novel.push({"✅ 取消屏蔽": "userBlock()"})
+    }
+}
+
+if (settings.SHOW_QUESTION && BOOK) {
     let pixivUid = String(getFromCache("pixivUid"))
     let novelData = getNovelData(getNovelId())
     let showChoices = novelData.pollData && pixivUid !== novelData.userId && !novelData.pollData.selectedValue
