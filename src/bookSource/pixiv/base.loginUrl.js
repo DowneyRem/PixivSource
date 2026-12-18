@@ -263,10 +263,13 @@ function novelsBookmarkDelete() {
 
         novelIds.forEach(novelId => {
             let novelObj = getAjaxJson(urlNovelDetailed(novelId))
+            novelObj.body.bookmarkData = null
             novelObj.body.isBookmark = false
+            novelObj.body.isBookmarkPrivate = false
             putInCacheObject(urlNovelDetailed(novelId), novelObj, cacheSaveSeconds)
         })
     }
+    try { java.reLoginView() } catch (e) {}
 }
 
 function novelsBookmarkAdd() {
