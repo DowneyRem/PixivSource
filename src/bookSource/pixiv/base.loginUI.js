@@ -48,16 +48,16 @@ let novel = [
 ]
 
 if (settings.SHOW_QUESTION && BOOK) {
-    let getNovelId = () => {
-        try { return chapter.url.match(/novel\/(\d+)/)[1] } catch(e) {}
-        try { return chapter.url.match(/\d+/)[0] } catch(e) {}
-        return 0
-    }
-    let getNovelData = (novelId) => {
-        try { return getFromCacheObject(urlNovelDetailed(novelId)).body } catch(e) {}
-        try { return getAjaxJson(urlNovelDetailed(novelId)).body } catch(e) {}
-        return {}
-    }
+let getNovelId = () => {
+    try { return chapter.url.match(/novel\/(\d+)/)[1] } catch(e) {}
+    try { return chapter.url.match(/\d+/)[0] } catch(e) {}
+    return 0
+}
+let getNovelData = (novelId) => {
+    try { return getFromCacheObject(urlNovelDetailed(novelId)).body } catch(e) {}
+    try { return getAjaxJson(urlNovelDetailed(novelId)).body } catch(e) {}
+    return {}
+}
 
     let pixivUid = String(getFromCache("pixivUid"))
     let novelData = getNovelData(getNovelId())
