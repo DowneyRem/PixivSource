@@ -178,7 +178,8 @@ li.forEach(item => {
         item.action = Object.values(item)[0]
 
         let settingName = item.action.split("'")[1]
-        const status = settings.SWITCH_EMOJI ? !settings[settingName] : settings[settingName]
+        // item.default = settings[settingName] ? list[0] : list[1]
+        let status = settings.SWITCH_EMOJI ? !settings[settingName] : settings[settingName]
         item.default = `${status ? list[0] : list[1]} `
 
         list.length = list.length - 1
