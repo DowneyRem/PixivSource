@@ -460,9 +460,10 @@ function userUnFollow() {
 
 function userFollowFactory() {
     let novel = getNovel()
-    let lastStatus = getAjaxJson(urlUserDetailed(novel.userId), true).body.isFollowed
+    let lastStatus = getAjaxJson(urlUserDetailed(novel.userId)).body.isFollowed
     if (lastStatus) userUnFollow()
     else userFollow()
+    try { java.reLoginView() } catch (e) {}
 }
 
 function userBlock() {
