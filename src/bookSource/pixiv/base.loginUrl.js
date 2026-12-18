@@ -174,8 +174,7 @@ function novelBookmarkAdd() {
         putInCacheObject("likeNovels", likeNovels)
 
         let novelObj = getAjaxJson(urlNovelDetailed(novel.id))
-        novelObj.body.isBookmark = true
-        novelObj.body.isBookmarkPrivate = Boolean(restrict)
+        novelObj.body.isBookmarkPublic = !Boolean(restrict)
         putInCacheObject(urlNovelDetailed(novel.id), novelObj, cacheSaveSeconds)
     }
 
@@ -221,8 +220,7 @@ function novelBookmarkDelete() {
 
         let novelObj = getAjaxJson(urlNovelDetailed(novel.id))
         novelObj.body.bookmarkData = null
-        novelObj.body.isBookmark = false
-        novelObj.body.isBookmarkPrivate = false
+        novelObj.body.isBookmarkPublic = false
         putInCacheObject(urlNovelDetailed(novel.id), novelObj, cacheSaveSeconds)
     }
     try { java.reLoginView() } catch (e) {}
@@ -264,8 +262,7 @@ function novelsBookmarkDelete() {
         novelIds.forEach(novelId => {
             let novelObj = getAjaxJson(urlNovelDetailed(novelId))
             novelObj.body.bookmarkData = null
-            novelObj.body.isBookmark = false
-            novelObj.body.isBookmarkPrivate = false
+            novelObj.body.isBookmarkPublic = false
             putInCacheObject(urlNovelDetailed(novelId), novelObj, cacheSaveSeconds)
         })
     }
@@ -302,14 +299,14 @@ function novelsBookmarkAdd() {
                 likeNovels.push(Number(novelId))
 
                 let novelObj = getAjaxJson(urlNovelDetailed(novelId))
-                novelObj.body.isBookmark = true
-                novelObj.body.isBookmarkPrivate = false
+                novelObj.body.isBookmarkPublic = true
                 putInCacheObject(urlNovelDetailed(novelId), novelObj, cacheSaveSeconds)
             }
         }
     })
     putInCacheObject("likeNovels", likeNovels)
     sleepToast(`❤️ 收藏系列\n\n✅ 已经收藏【${novel.seriesTitle}】全部章节`)
+    try { java.reLoginView() } catch (e) {}
 }
 
 function novelMarker(page) {
