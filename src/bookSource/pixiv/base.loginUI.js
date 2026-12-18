@@ -46,55 +46,49 @@ let getNovelData = (novelId) => {
     try { return getAjaxJson(urlNovelDetailed(novelId)).body } catch(e) {}
     return {}
 }
+// 按状态二选一：status 为真取 onItem，否则取 offItem
+let pickItem = (status, onItem, offItem) => status ? onItem : offItem
 
 
+let novelData = {}
 let novel = [{"章节名称": "text"}]
 if (BOOK) {
-    let novelData = getNovelData(getNovelId())
-    if (!novelData.isBookmark) {
-        novel.push({"❤️ 公开收藏": "novelBookmarkAdd()"})
-    } else if (!novelData.isBookmarkPrivate) {
-        novel.push({"㊙️ 私密收藏": "novelBookmarkAdd()"})
-    } else if (novelData.isBookmarkPrivate){
-        novel.push({"❤️ 公开收藏": "novelBookmarkAdd()"})
-    }
+    novelData = getNovelData(getNovelId())
+    let isBookmarkPublic = novelData.isBookmarkPublic
+    if (isBookmarkPublic === undefined) isBookmarkPublic = novelData.bookmarkData?.private === false
 
     let isWatched = novelData.isWatched
     if (isWatched === undefined) {
-        isWatched = getAjaxJson(urlSeriesDetailed(novelData.seriesId)).body.isWatched
+        let seriesId = novelData.seriesNavData?.seriesId || novelData?.seriesId
+        if (seriesId) isWatched = getAjaxJson(urlSeriesDetailed(seriesId)).body.isWatched
     }
-    if (!isWatched) {
-        novel.push({"📃 追更系列": "seriesWatchFactory()"})
-    } else {
-        novel.push({"🚫 取消追更": "seriesWatchFactory()"})
-    }
-
-    novel = novel.concat([
-        {"❤️ 收藏系列": "novelsBookmarkAdd()"},
-        {"🖤 取消收藏": "novelsBookmarkDelete()"},
-    ])
 
     let isFollowed = novelData.isFollowed
-    if (isFollowed === undefined) {
-        isFollowed = getAjaxJson(urlUserDetailed(novelData.userId)).body.isFollowed
-    }
-    if (!isFollowed) {
-        novel.push({"⭐️ 关注作者": "userFollowFactory()"})
-    } else {
-        novel.push({"🚫 取关作者": "userFollowFactory()"})
-    }
+    if (isFollowed === undefined) isFollowed = getAjaxJson(urlUserDetailed(novelData.userId)).body.isFollowed
+    let isBlocked = getFromCacheMap("blockAuthorMap").has(String(novelData.userId))
 
-    let isBlocked = getFromCacheMap("blockAuthorMap").has(novelData.userId)
-    if (!isBlocked) {
-        novel.push({"🚫 屏蔽作者": "userBlock()"})
-    } else {
-        novel.push({"✅ 取消屏蔽": "userBlock()"})
-    }
+    novel = novel.concat([
+        pickItem(isBookmarkPublic,
+            {"㊙️ 私密收藏": "novelBookmarkAdd(1)"},
+            {"❤️ 公开收藏": "novelBookmarkAdd(0)"}),
+        pickItem(isWatched,
+            {"🚫 取消追更": "seriesUnWatch()"},
+            {"📃 追更系列": "seriesWatch()"}),
+
+        {"❤️ 收藏系列": "novelsBookmarkAdd()"},
+        {"🖤 取消收藏": "novelsBookmarkDelete()"},
+
+        pickItem(isFollowed,
+            {"🚫 取关作者": "userUnFollow()"},
+            {"⭐️ 关注作者": "userFollow()"}),
+        pickItem(isBlocked,
+            {"✅ 取消屏蔽": "userBlock()"},
+            {"🚫 屏蔽作者": "userBlock()"}),
+    ])
 }
 
-if (settings.SHOW_QUESTION && BOOK) {
+if (BOOK && settings.SHOW_QUESTION) {
     let pixivUid = String(getFromCache("pixivUid"))
-    let novelData = getNovelData(getNovelId())
     let showChoices = novelData.pollData && pixivUid !== novelData.userId && !novelData.pollData.selectedValue
     if (settings.DEBUG) showChoices = !!novelData.pollData
     if (showChoices) {
