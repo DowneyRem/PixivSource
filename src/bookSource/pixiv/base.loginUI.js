@@ -48,6 +48,11 @@ let getNovelData = (novelId) => {
 }
 // 按状态二选一：status 为真取 onItem，否则取 offItem
 let pickItem = (status, onItem, offItem) => status ? onItem : offItem
+// let pickItem = (status, onItem, offItem) => {
+//     // SWITCH_EMOJI === true 为按钮模式显示点击后的动作，false 为开关模式显示当前状态
+//     if (!settings.SWITCH_EMOJI) status = !status
+//     return status ? onItem : offItem
+// }
 
 
 let novelData = {}
