@@ -85,7 +85,7 @@
 | 目录 | `++https://www.pixiv.net/novel/show.php?id=123` |
 | 正文 | `--https://www.pixiv.net/novel/show.php?id=123` |
 
-- 提交 小说相关错误时，最好附加其调试信息
+- 提交小说相关错误时，最好附加其调试信息
 </details>
 
 
