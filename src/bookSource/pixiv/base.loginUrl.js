@@ -643,12 +643,14 @@ function novelCommentAdd() {
 function getNovelCommentID(novelId, commentText) {
     let list = [], uid = String(getFromCacheObject("pixivUid"))
     let resp = getAjaxJson(urlNovelComments(novelId, 0, 50), true)
-    resp.body.comments.forEach(comment => {
+    let comments = resp.body?.comments || []
+    comments.forEach(comment => {
         if (comment.userId === uid && comment.comment === commentText) list.push(comment.id)
 
         if (comment.hasReplies === true) {
-            let resp = getAjaxJson(urlNovelCommentsReply(comment.id, 1), true)
-            resp.body.comments.forEach(comment => {
+            let replyResp = getAjaxJson(urlNovelCommentsReply(comment.id, 1), true)
+            let replies = replyResp.body?.comments || []
+            replies.forEach(comment => {
                 if (comment.userId === uid && comment.comment === commentText) list.push(comment.id)
             })
         }
@@ -696,7 +698,7 @@ function novelCommentDelete() {
         }
     })
     try {java.refreshContent()} catch(err) {}
-    if (comments.length >= 2) sleepToast("🗑 删除评论\n\n✅ 评论已删除完毕", 1)
+    if (commentIDs.length >= 2) sleepToast("🗑 删除评论\n\n✅ 评论已删除完毕", 1)
 }
 
 function novelPollAnswer(choiceId) {
