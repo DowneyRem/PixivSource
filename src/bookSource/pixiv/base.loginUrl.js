@@ -224,6 +224,14 @@ function novelBookmarkDelete() {
     try { java.reLoginView() } catch (e) {}
 }
 
+function clearCachedNovelBookmarked(novelId) {
+    let obj = getFromCacheObject(urlNovelDetailed(novelId))
+    if (!obj || !obj.body) return
+    obj.body.isBookmarkPublic = false
+    obj.body.bookmarkData = null
+    putInCacheObject(urlNovelDetailed(novelId), obj, cacheSaveSeconds)
+}
+
 function novelsBookmarkDelete() {
     let novel = getNovel()
     let environment = getFromCacheObject("pixivEnvironment")
@@ -254,18 +262,18 @@ function novelsBookmarkDelete() {
         shareFactory("series")
     } else {
         sleepToast(`🖤 取消收藏系列\n\n✅ 已取消收藏【${novel.seriesTitle}】的全部篇目`)
-        novelIds.forEach(novelId => {cache.delete(`collect${novelId}`)})
+        cache.delete(`collect${novel.id}`)
+        clearCachedNovelBookmarked(novel.id)
+        try { java.reLoginView() } catch (e) {}
+
+        novelIds.forEach(novelId => {
+            cache.delete(`collect${novelId}`)
+            clearCachedNovelBookmarked(novelId)
+        })
 
         let likeNovels = getFromCacheObject("likeNovels")
         likeNovels = likeNovels.filter(item => !novelIds.includes(Number(item)))
         putInCacheObject("likeNovels", likeNovels)
-
-        novelIds.forEach(novelId => {
-            let novelObj = getAjaxJson(urlNovelDetailed(novelId))
-            novelObj.body.bookmarkData = null
-            novelObj.body.isBookmarkPublic = false
-            putInCacheObject(urlNovelDetailed(novelId), novelObj, cacheSaveSeconds)
-        })
     }
     try { java.reLoginView() } catch (e) {}
 }
