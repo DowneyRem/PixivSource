@@ -774,7 +774,11 @@ function blockAuthorAdd() {
     else if (word) {
         sleepToast(`🚫 添加屏蔽\n${blockTypeName}\n\n⚠️ 输入【用户ID】可屏蔽该作者`)
     }
+
+    let blockAuthorList = Array.from(blockAuthors.keys())
+    putInCacheObject("blockAuthorList", blockAuthorList)
     putInCacheMap(`blockAuthorMap`, blockAuthors)
+    try { java.reLoginView() } catch (e) {}
 }
 
 function blockAuthorDelete() {
@@ -803,7 +807,11 @@ function blockAuthorDelete() {
     else if (word) {
         sleepToast(`⭕️ 删除屏蔽\n${blockTypeName}\n\n⚠️ 输入【用户ID】可屏蔽该作者`)
     }
+
+    let blockAuthorList = Array.from(blockAuthors.keys())
+    putInCacheObject("blockAuthorList", blockAuthorList)
     putInCacheMap(`blockAuthorMap`, blockAuthors)
+    try { java.reLoginView() } catch (e) {}
 }
 
 function blockAddFactory() {
