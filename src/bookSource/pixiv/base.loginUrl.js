@@ -235,7 +235,7 @@ function novelsBookmarkDelete() {
         return novelBookmarkDelete()
     }
     if (isLongClick && !novel.seriesId) {
-        return (`🖤 取消收藏系列\n\n⚠️ 【${novel.title}】非系列小说`)
+        return sleepToast(`🖤 取消收藏系列\n\n⚠️ 【${novel.title}】非系列小说`)
     }
     sleepToast(`🖤 取消收藏系列\n\n🔄 正在取消收藏系列，请稍后……`, 2)
 
@@ -283,11 +283,12 @@ function novelsBookmarkAdd() {
     let likeNovels = getFromCacheObject("likeNovels")
     if (likeNovels === null) likeNovels = []
     novelIds.forEach(novelId => {
+        let restrict = 0
         if (likeNovels && !likeNovels.includes(Number(novelId))) {
             sleep(0.5 * 1000 * Math.random())
             let resp = getPostBody(
                 "https://www.pixiv.net/ajax/novels/bookmarks/add",
-                JSON.stringify({"novel_id": novelId, "restrict": 0, "comment": "", "tags": []})
+                JSON.stringify({"novel_id": novelId, "restrict": restrict, "comment": "", "tags": []})
             )
 
             if (resp.error === true) {
@@ -300,7 +301,7 @@ function novelsBookmarkAdd() {
                 likeNovels.push(Number(novelId))
 
                 let novelObj = getAjaxJson(urlNovelDetailed(novelId))
-                novelObj.body.isBookmarkPublic = true
+                novelObj.body.isBookmarkPublic = !Boolean(restrict)
                 putInCacheObject(urlNovelDetailed(novelId), novelObj, cacheSaveSeconds)
             }
         }
