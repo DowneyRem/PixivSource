@@ -104,31 +104,25 @@ function getNovelId(seriesId) {
 }
 
 function getNovel() {
-    let environment = getFromCacheObject("pixivEnvironment")
-    if (environment.IS_LEGADO_SIGMA) {
-        try {
-            let novel = {}
-            if (book.bookUrl.includes("series")) {
-                novel.seriesId = book.bookUrl.match(/\d+/)[0]
-                novel.seriesTitle = book.name
-                novel.id = getNovelId(novel.seriesId)
-                novel.title = book.durChapterTitle
-            } else {
-                novel.seriesId = 0
-                novel.seriesTitle = ""
-                novel.id = book.bookUrl.match(/\d+/)[0]
-                novel.title = book.name
-            }
-            novel.author = novel.userName = book.author.replace("@", "")
-            let resp = getAjaxJson(urlNovelDetailed(novel.id)).body
-            novel.userId = resp.userId
-            novel.question = resp?.pollData?.question || ""
-            // java.log(JSON.stringify(novel))
-            return novel
-        } catch (e) {
-            // 无法阻止后续函数在日志中报错
-            return sleepToast("🔰 功能提示\n\n⚠️ 请在【小说正文】使用该功能")
+    if (typeof book !== 'undefined' && book) {
+        let novel = {}
+        if (book.bookUrl.includes("series")) {
+            novel.seriesId = book.bookUrl.match(/\d+/)[0]
+            novel.seriesTitle = book.name
+            novel.id = getNovelId(novel.seriesId)
+            novel.title = book.durChapterTitle
+        } else {
+            novel.seriesId = 0
+            novel.seriesTitle = ""
+            novel.id = book.bookUrl.match(/\d+/)[0]
+            novel.title = book.name
         }
+        novel.author = novel.userName = book.author.replace("@", "")
+        let resp = getAjaxJson(urlNovelDetailed(novel.id)).body
+        novel.userId = resp.userId
+        novel.question = resp?.pollData?.question || ""
+        // java.log(JSON.stringify(novel))
+        return novel
     } else {  // 兼容用
         return getFromCacheObject("novel")
     }
