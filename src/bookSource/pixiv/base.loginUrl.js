@@ -263,8 +263,9 @@ function novelsBookmarkDelete() {
     let novelIds = getNovelIdsFromSeries(novel.seriesId)
     novelIds.forEach(novelId => {
         let bookmarkId = getNovelBookmarkId(novelId)
-        if (bookmarkId) bookmarkIds.push(getNovelBookmarkId(novelId))
+        if (bookmarkId) bookmarkIds.push(bookmarkId)
     })
+
     let resp = getPostBody(
         "https://www.pixiv.net/ajax/novels/bookmarks/remove",
         JSON.stringify({"bookmarkIds": bookmarkIds})
@@ -274,16 +275,21 @@ function novelsBookmarkDelete() {
         shareFactory("series")
     } else {
         sleepToast(`🖤 取消收藏系列\n\n✅ 已取消收藏【${novel.seriesTitle}】的全部篇目`)
+
+        let bookmarksMap = getFromCacheMap("bookmarksMap")
+        bookmarksMap.delete(String(novel.id))
         cache.delete(`collect${novel.id}`)
         clearCachedNovelBookmarked(novel.id)
         try { java.reLoginView() } catch (e) {}
 
         novelIds.forEach(novelId => {
+            bookmarksMap.delete(String(novelId))
             cache.delete(`collect${novelId}`)
             clearCachedNovelBookmarked(novelId)
         })
+        putInCacheMap("bookmarksMap", bookmarksMap)
 
-        let likeNovels = getFromCacheObject("likeNovels")
+        let likeNovels = getFromCacheObject("likeNovels") || []
         likeNovels = likeNovels.filter(item => !novelIds.includes(Number(item)))
         putInCacheObject("likeNovels", likeNovels)
     }
