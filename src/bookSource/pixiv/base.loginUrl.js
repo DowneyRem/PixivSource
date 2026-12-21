@@ -76,7 +76,10 @@ function getCsrfToken() {
 
 function getNovelIdsFromSeries(seriesId) {
     let novelIds = getFromCacheObject(`novelIds${seriesId}`)
-    if (!novelIds) novelIds = getAjaxJson(urlSeriesNovelsTitles(seriesId), true).body.map(item => item.id)
+    if (!novelIds) {
+        novelIds = getAjaxJson(urlSeriesNovelsTitles(seriesId), true).body.map(item => item.id)
+        putInCacheObject(`novelIds${seriesId}`, novelIds, cacheSaveSeconds)
+    }
     return novelIds
 }
 
