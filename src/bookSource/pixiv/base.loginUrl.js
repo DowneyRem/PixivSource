@@ -74,6 +74,12 @@ function getCsrfToken() {
     return pixivCsrfToken
 }
 
+function getNovelIdsFromSeries(seriesId) {
+    let novelIds = getFromCacheObject(`novelIds${seriesId}`)
+    if (!novelIds) novelIds = getAjaxJson(urlSeriesNovelsTitles(seriesId), true).body.map(item => item.id)
+    return novelIds
+}
+
 function getNovelId(seriesId) {
     if (chapter) {
         try {
@@ -90,12 +96,7 @@ function getNovelId(seriesId) {
     }
 
     if (seriesId) {
-        let novelIds = getFromCacheObject(`novelIds${seriesId}`)
-        if (novelIds) {
-            return getFromCacheObject(`novelIds${seriesId}`)[book.durChapterIndex]
-        } else {
-            return getAjaxJson(urlSeriesNovelsTitles(seriesId), true).body[book.durChapterIndex].id
-        }
+        return getNovelIdsFromSeries(seriesId)[book.durChapterIndex]
     }
 }
 
@@ -239,7 +240,7 @@ function novelsBookmarkDelete() {
     sleepToast(`🖤 取消收藏系列\n\n🔄 正在取消收藏系列，请稍后……`, 2)
 
     let bookmarkIds = []
-    let novelIds = getFromCacheObject(`novelIds${novel.seriesId}`)
+    let novelIds = getNovelIdsFromSeries(novel.seriesId)
     novelIds.forEach(novelId => {
         let bookmarkId = getNovelBookmarkId(novelId)
         if (bookmarkId) bookmarkIds.push(getNovelBookmarkId(novelId))
@@ -278,7 +279,7 @@ function novelsBookmarkAdd() {
         sleepToast(`❤️ 收藏系列\n\n🔄 正在收藏系列【${novel.seriesTitle}】，请稍后……`, 2)
     }
 
-    let novelIds = getFromCacheObject(`novelIds${novel.seriesId}`)
+    let novelIds = getNovelIdsFromSeries(novel.seriesId)
     let likeNovels = getFromCacheObject("likeNovels")
     if (likeNovels === null) likeNovels = []
     novelIds.forEach(novelId => {
