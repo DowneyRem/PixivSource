@@ -194,14 +194,13 @@ function novelBookmarkAdd(restrict) {
 }
 
 function getNovelBookmarkId(novelId) {
-    let bookmarkId = getFromCacheObject(`collect${novelId}`)
-    if (bookmarkId === null) {
-        try {
-            bookmarkId = getAjaxJson(urlNovelBookmarkData(novelId), true).body.bookmarkData.id
-        } catch (e) {
-            bookmarkId = 0
-        }
-    }
+    let bookmarkId = 0
+    let bookmarksMap = getFromCacheMap("bookmarksMap")
+    if (bookmarksMap) bookmarkId = bookmarksMap.get(novelId)
+    if (!bookmarkId) bookmarkId = getFromCacheObject(`collect${novelId}`) //只读不写
+    if (!bookmarkId) bookmarkId = getAjaxJson(urlNovelDetailed(novelId)).body.bookmarkData?.id
+    if (!bookmarkId) bookmarkId = getAjaxJson(urlNovelBookmarkData(novelId), true).body.bookmarkData?.id
+    if (!bookmarkId) bookmarkId = 0
     return bookmarkId
 }
 
@@ -314,7 +313,6 @@ function novelsBookmarkAdd() {
             } else if (resp.body === null) {
                 // sleepToast(`❤️ 收藏小说\n\n✅ 已经收藏【${novel.title}】了`)
             } else {
-                putInCacheObject(`collect${novelId}`, resp.body)
                 let bookmarkId = resp.body
                 if (!bookmarkId) bookmarkId = getNovelBookmarkId(novel.id)
                 bookmarksMap.set(novel.id, bookmarkId)
