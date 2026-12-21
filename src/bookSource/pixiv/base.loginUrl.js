@@ -1228,21 +1228,14 @@ function refreshSettings(settingName) {
 
 function backupRestore() {
     let variable = String(result.get("书源设置") || "").trim()
-    if (!variable) variable = String(source.getVariable() || "").trim()
-
     if (variable === "") {
         let data = backupData()
         try {
             java.copyText(data)
-            java.upLoginData({"书源设置": data})
+            try { java.upLoginData({"书源设置": data}) } catch (e) {}
             sleepToast("\n💾 备份数据\n\n✅ 已导出书源数据 到剪贴板")
         } catch(e) {
-            try {
-                source.putVariable(data)
-                sleepToast("\n💾 备份恢复\n\n✅ 已导出书源数据至 源变量")
-            } catch(e) {
-                sleepToast("\n💾 备份恢复\n\n⚠️ 书源导出数据失败")
-            }
+            sleepToast("\n💾 备份数据\n\n⚠️ 书源导出数据失败")
         }
     }
 
@@ -1250,15 +1243,13 @@ function backupRestore() {
         restoreData(JSON.parse(variable))
         sleepToast("\n💾 恢复数据\n\n✅ 已导入书源数据")
         try { java.upLoginData({"书源设置": ""})} catch(e) {}
-        try { source.putVariable("") } catch(e) {}
     } else {
-        sleepToast("\n💾 备份恢复\n\n⚠️ 输入数据出错，请检查数据格式（JSON）")
+        sleepToast("\n💾 恢复数据\n\n⚠️ 输入数据出错，请检查数据格式（JSON）")
     }
 }
 
 function backupData() {
     let data = {}
-    // 账号相关
     data.pixivUid = getFromCache("pixivUid")
     data.pixivCookie = getCookie()
     data.pixivCsrfToken = getCsrfToken()
@@ -1276,7 +1267,6 @@ function backupData() {
 }
 
 function restoreData(data) {
-    // 账号相关
     let pixivCookie = stripCfCookies(data?.pixivCookie)
     if (pixivCookie) {
         removeCookie()
