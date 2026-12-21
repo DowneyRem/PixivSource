@@ -206,6 +206,7 @@ function urlSearchUser(name) {
 function urlCoverUrl(url) {
     const {java, cache} = this
     if (url && !url.trim()) return ""
+    let headers = {"Referer": "https://www.pixiv.net/"}
     return `${url}, ${JSON.stringify({headers: headers})}`
 }
 
