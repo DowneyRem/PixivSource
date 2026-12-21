@@ -330,6 +330,7 @@ function novelMarker(page) {
         putInCache(`marker${novel.id}`, true)
         sleepToast(`🏷️ 添加书签\n\n✅ 已加入书签`)
     }
+    try { java.reLoginView() } catch (e) {}
 }
 
 function seriesWatch() {
@@ -355,6 +356,7 @@ function seriesWatch() {
         putInCacheObject(urlNovelDetailed(novel.id), novelObj, cacheSaveSeconds)
         putInCacheObject(urlSeriesDetailed(novel.seriesId), seriesObj, cacheSaveSeconds)
     }
+    try { java.reLoginView() } catch (e) {}
 }
 
 function seriesUnWatch() {
@@ -380,6 +382,7 @@ function seriesUnWatch() {
         putInCacheObject(urlNovelDetailed(novel.id), novelObj, cacheSaveSeconds)
         putInCacheObject(urlSeriesDetailed(novel.seriesId), seriesObj, cacheSaveSeconds)
     }
+    try { java.reLoginView() } catch (e) {}
 }
 
 function seriesWatchFactory() {
@@ -391,7 +394,6 @@ function seriesWatchFactory() {
     let novelObj = getAjaxJson(urlSeriesDetailed(novel.seriesId))
     if (novelObj.body.isWatched) seriesUnWatch()
     else seriesWatch()
-    try { java.reLoginView() } catch (e) {}
 }
 
 function userFollow(restrict) {
@@ -423,6 +425,7 @@ function userFollow(restrict) {
 
     if (isFollowed) sleepToast(`⭐️ 关注作者\n\n✅ 已关注【${novel.userName}】`, 1)
     else sleepToast(`⭐️ 关注作者\n\n⚠️ 关注【${novel.userName}】失败`, 1)
+    try { java.reLoginView() } catch (e) {}
 }
 
 function userUnFollow() {
@@ -453,6 +456,7 @@ function userUnFollow() {
 
     if (isFollowed) sleepToast(`🚫 取消关注作者\n\n⚠️ 取消关注【${novel.userName}】失败`, 1)
     else sleepToast(`🚫 取消关注作者\n\n✅ 已取消关注【${novel.userName}】`)
+    try { java.reLoginView() } catch (e) {}
 }
 
 function userFollowFactory() {
@@ -460,7 +464,6 @@ function userFollowFactory() {
     let lastStatus = getAjaxJson(urlUserDetailed(novel.userId)).body.isFollowed
     if (lastStatus) userUnFollow()
     else userFollow()
-    try { java.reLoginView() } catch (e) {}
 }
 
 function userBlock() {
