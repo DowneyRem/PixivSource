@@ -135,7 +135,7 @@ function publicFunc() {
 
     u.login = function() {
         let resp = java.startBrowserAwait(`https://accounts.pixiv.net/login,
-    {"headers": {"User-Agent": "${java.getWebViewUA()}"}}`, '登录账号', false)
+    {"headers": {"User-Agent": ${getWebViewUA()}}}`, '登录账号', false)
         if (resp.code() === 200) {
             this.getCsrfToken(); this.getCookie()
         } else {
@@ -160,10 +160,10 @@ function publicFunc() {
         cookie.removeCookie('https://accounts.pixiv.net')
         cookie.removeCookie('https://accounts.google.com')
         cookie.removeCookie('https://api.weibo.com')
-        cache.delete("pixivCookie")
         cache.delete("pixivUid")
-        cache.delete("pixivCsrfToken")  // 与登录设备有关
-        cache.delete("headers")
+        cache.delete("pixivCookie")
+        cache.delete("pixivCsrfToken")
+        cache.delete("pixivHeaders")
     }
 
     // 获取 Csrf Token，以便进行收藏等请求
@@ -305,8 +305,31 @@ function getPixivUid() {
     return pixivUid
 }
 
+function getHeaders() {
+    let headers = {
+        "accept": "application/json",
+        "accept-encoding": "gzip, deflate, br, zstd",
+        "accept-language": "zh-CN",
+        // "content-type": "application/json; charset=utf-8",
+        // "content-type": "application/x-www-form-urlencoded; charset=utf-8",
+        "origin": "https://www.pixiv.net",
+        "Referer": "https://www.pixiv.net/",
+        // "sec-ch-ua": `"Not/A)Brand";v="8", "Chromium";v="132", "Google Chrome";v="132"`,
+        // "sec-ch-ua-mobile": "?0",
+        // "sec-ch-ua-platform": "Windows",
+        // "sec-fetch-dest": "empty",
+        // "sec-fetch-mode": "cors",
+        // "sec-fetch-site": "same-origin",
+        "user-agent": getFromCache("userAgent") || "",
+        "x-csrf-token": getFromCache("pixivCsrfToken") || "",
+        "Cookie": getFromCache("pixivCookie") || ""
+    }
+    putInCacheObject("pixivHeaders", headers)
+    return headers
+}
+
 publicFunc()
 if (result.code() === 200) {
-    util.getCsrfToken(); util.getCookie(); getPixivUid()
+    getWebViewUA(); util.getCsrfToken(); util.getCookie(); getPixivUid(); getHeaders()
 }
 java.getStrResponse(null, null)

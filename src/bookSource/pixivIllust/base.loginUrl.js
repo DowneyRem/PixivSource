@@ -31,7 +31,7 @@ function removeCookie() {
     cache.delete("pixivCookie")
     cache.delete("pixivUid")
     cache.delete("pixivCsrfToken")  // 与登录设备有关
-    cache.delete("headers")
+    cache.delete("pixivHeaders")
 }
 
 function getCookie() {
@@ -65,7 +65,7 @@ function getCsrfToken() {
 function getIllust() {}
 
 function getPostBody(url, body, headers) {
-    if (headers === undefined) headers = getFromCacheObject("headers")
+    if (headers === undefined) headers = getFromCacheObject("pixivHeaders")
     if (isJsonString(body)) {
         headers["content-type"] = "application/json; charset=utf-8"
     } else if (typeof body === "string") {
