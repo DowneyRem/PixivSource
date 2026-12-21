@@ -172,14 +172,23 @@ function novelBookmarkAdd(restrict) {
         if (restrict === 1) sleepToast(`㊙️ 私密收藏\n\n✅ 已私密收藏\n${novel.title}`)
         else sleepToast(`❤️ 公开收藏\n\n✅ 已公开收藏\n${novel.title}`)
 
-        putInCacheObject(`collect${novel.id}`, resp.body)
+        let bookmarkId = resp.body
+        if (!bookmarkId) bookmarkId = getNovelBookmarkId(novel.id)
+        let bookmarksMap = getFromCacheMap("bookmarksMap")
+        if (bookmarksMap === null) bookmarksMap = new Map()
+        bookmarksMap.set(novel.id, bookmarkId)
+        putInCacheMap("bookmarksMap", bookmarksMap)
+
+        let novelObj = getAjaxJson(urlNovelDetailed(novel.id))
+        novelObj.body.bookmarkData = {}
+        novelObj.body.bookmarkData.id = bookmarkId
+        novelObj.body.bookmarkData.private = Boolean(restrict)
+        novelObj.body.isBookmarkPublic = !Boolean(restrict)
+        putInCacheObject(urlNovelDetailed(novel.id), novelObj, cacheSaveSeconds)
+
         let likeNovels = getFromCacheObject("likeNovels")
         likeNovels.push(Number(novel.id))
         putInCacheObject("likeNovels", likeNovels)
-
-        let novelObj = getAjaxJson(urlNovelDetailed(novel.id))
-        novelObj.body.isBookmarkPublic = !Boolean(restrict)
-        putInCacheObject(urlNovelDetailed(novel.id), novelObj, cacheSaveSeconds)
     }
     try { java.reLoginView() } catch (e) {}
 }
@@ -306,16 +315,22 @@ function novelsBookmarkAdd() {
                 // sleepToast(`❤️ 收藏小说\n\n✅ 已经收藏【${novel.title}】了`)
             } else {
                 putInCacheObject(`collect${novelId}`, resp.body)
+                let bookmarkId = resp.body
+                if (!bookmarkId) bookmarkId = getNovelBookmarkId(novel.id)
+                bookmarksMap.set(novel.id, bookmarkId)
                 likeNovels.push(Number(novelId))
 
                 let novelObj = getFromCacheObject(urlNovelDetailed(novelId))
                 if (!novelObj || !novelObj.body) return
+                novelObj.body.bookmarkData = {}
+                novelObj.body.bookmarkData.id = bookmarkId
+                novelObj.body.bookmarkData.private = Boolean(restrict)
                 novelObj.body.isBookmarkPublic = !Boolean(restrict)
-                if (novelObj.body.bookmarkData) novelObj.body.bookmarkData.private = Boolean(restrict)
                 putInCacheObject(urlNovelDetailed(novelId), novelObj, cacheSaveSeconds)
             }
         }
     })
+    putInCacheMap("bookmarksMap", bookmarksMap)
     putInCacheObject("likeNovels", likeNovels)
     sleepToast(`❤️ 收藏系列\n\n✅ 已经收藏【${novel.seriesTitle}】全部章节`)
     try { java.reLoginView() } catch (e) {}
