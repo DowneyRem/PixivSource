@@ -334,6 +334,15 @@ function novelMarker(page) {
     try { java.reLoginView() } catch (e) {}
 }
 
+// 只更新已缓存的小说详情，避免触发网络请求
+function updateCachedNovelWatched(novelId, isWatched) {
+    let obj = getFromCacheObject(urlNovelDetailed(novelId))
+    if (!obj || !obj.body) return
+    obj.body.isWatched = isWatched
+    obj.body.seriesNavData.isWatched = isWatched
+    putInCacheObject(urlNovelDetailed(novelId), obj, cacheSaveSeconds)
+}
+
 function seriesWatch() {
     let novel = getNovel()
     let resp = getPostBody(
@@ -344,23 +353,21 @@ function seriesWatch() {
         sleepToast(`📃 追更系列\n\n⚠️ 追更【${novel.seriesTitle}】失败`, 1)
         shareFactory("series")
     } else {
+        let isWatched = true
         sleepToast(`📃 追更系列\n\n✅ 已追更【${novel.seriesTitle}】`)
+        updateCachedNovelWatched(novel.id, isWatched)
+        try { java.reLoginView() } catch (e) {}
 
         let watchedSeries = getFromCacheObject("watchedSeries")
         watchedSeries.push(Number(novel.seriesId))
         putInCacheObject("watchedSeries", watchedSeries)
 
         let seriesObj = getAjaxJson(urlSeriesDetailed(novel.seriesId))
-        seriesObj.body.isWatched = true
+        seriesObj.body.isWatched = isWatched
         putInCacheObject(urlSeriesDetailed(novel.seriesId), seriesObj, cacheSaveSeconds)
-        try { java.reLoginView() } catch (e) {}
 
         let novelIds = getNovelIdsFromSeries(novel.seriesId)
-        novelIds.forEach(novelId => {
-            let novelObj = getAjaxJson(urlNovelDetailed(novelId))
-            novelObj.body.isWatched = novelObj.body.seriesNavData.isWatched = true
-            putInCacheObject(urlNovelDetailed(novelId), novelObj, cacheSaveSeconds)
-        })
+        novelIds.forEach(novelId => updateCachedNovelWatched(novelId, isWatched))
     }
     try { java.reLoginView() } catch (e) {}
 }
@@ -375,23 +382,21 @@ function seriesUnWatch() {
         sleepToast(`🚫 取消追更系列\n\n⚠️ 取消追更【${novel.seriesTitle}】失败`, 1)
         shareFactory("series")
     } else {
+        let isWatched = false
         sleepToast(`🚫 取消追更系列\n\n✅ 已取消追更【${novel.seriesTitle}】`)
+        updateCachedNovelWatched(novel.id, isWatched)
+        try { java.reLoginView() } catch (e) {}
 
         let watchedSeries = getFromCacheObject("watchedSeries")
         watchedSeries = watchedSeries.filter(item => item !== Number(novel.seriesId))
         putInCacheObject("watchedSeries", watchedSeries)
 
         let seriesObj = getAjaxJson(urlSeriesDetailed(novel.seriesId))
-        seriesObj.body.isWatched = false
+        seriesObj.body.isWatched = isWatched
         putInCacheObject(urlSeriesDetailed(novel.seriesId), seriesObj, cacheSaveSeconds)
-        try { java.reLoginView() } catch (e) {}
 
         let novelIds = getNovelIdsFromSeries(novel.seriesId)
-        novelIds.forEach(novelId => {
-            let novelObj = getAjaxJson(urlNovelDetailed(novelId))
-            novelObj.body.isWatched = novelObj.body.seriesNavData.isWatched = false
-            putInCacheObject(urlNovelDetailed(novelId), novelObj, cacheSaveSeconds)
-        })
+        novelIds.forEach(novelId => updateCachedNovelWatched(novelId, isWatched))
     }
     try { java.reLoginView() } catch (e) {}
 }
