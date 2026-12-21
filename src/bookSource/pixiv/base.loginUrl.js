@@ -207,7 +207,7 @@ function getNovelBookmarkId(novelId) {
 function novelBookmarkDelete() {
     let novel = getNovel()
     let bookmarkId = getNovelBookmarkId(novel.id)
-    if (bookmarkId === 0) return sleepToast(`🖤 取消收藏\n\n✅ 已经取消收藏\n${novel.title}`)
+    if (!bookmarkId) return sleepToast(`🖤 取消收藏\n\n✅ 已经取消收藏\n${novel.title}`)
 
     let resp = getPostBody(
         "https://www.pixiv.net/ajax/novels/bookmarks/delete",
@@ -217,17 +217,21 @@ function novelBookmarkDelete() {
         sleepToast(`🖤 取消收藏\n\n⚠️ 取消收藏失败\n${novel.title}`)
         shareFactory("novel")
     } else {
-        cache.delete(`collect${novel.id}`)
         sleepToast(`🖤 取消收藏\n\n✅ 已经取消收藏\n${novel.title}`)
 
-        let likeNovels = getFromCacheObject("likeNovels")
-        likeNovels = likeNovels.filter(item => item !== Number(novel.id))
-        putInCacheObject("likeNovels", likeNovels)
+        let bookmarksMap = getFromCacheMap("bookmarksMap")
+        bookmarksMap.delete(String(novel.id))
+        putInCacheMap("bookmarksMap", bookmarksMap)
+        cache.delete(`collect${novel.id}`)
 
         let novelObj = getAjaxJson(urlNovelDetailed(novel.id))
         novelObj.body.bookmarkData = null
         novelObj.body.isBookmarkPublic = false
         putInCacheObject(urlNovelDetailed(novel.id), novelObj, cacheSaveSeconds)
+
+        let likeNovels = getFromCacheObject("likeNovels") || []
+        likeNovels = likeNovels.filter(item => item !== Number(novel.id))
+        putInCacheObject("likeNovels", likeNovels)
     }
     try { java.reLoginView() } catch (e) {}
 }
