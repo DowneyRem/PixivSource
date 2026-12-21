@@ -226,10 +226,13 @@ function novelBookmarkDelete() {
 
 function novelsBookmarkDelete() {
     let novel = getNovel()
+    let environment = getFromCacheObject("pixivEnvironment")
+    if (!environment.IS_LEGADO_SIGMA) isLongClick = undefined
+
     if (!isLongClick) {
-        if (!novel.seriesId) sleepToast(`🖤 取消收藏\n\n正在取消收藏【本章】`)
-        else sleepToast(`🖤 取消收藏\n\n正在取消收藏【本章】\n长按可取消收藏【整个系列】`)
-        return novelBookmarkDelete(0)
+        if (environment.IS_LEGADO_SIGMA) sleepToast(`🖤 取消收藏\n\n正在取消收藏【本章】\n长按可取消收藏【整个系列】`)
+        else sleepToast(`🖤 取消收藏\n\n正在取消收藏【本章】`)
+        return novelBookmarkDelete()
     }
     if (isLongClick && !novel.seriesId) {
         return (`🖤 取消收藏系列\n\n⚠️ 【${novel.title}】非系列小说`)
