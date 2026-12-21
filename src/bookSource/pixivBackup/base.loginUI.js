@@ -36,31 +36,65 @@ if (BOOK) {
     ]
 }
 
-let novel = [
-    {"章节名称": "text" },
-    {"❤️ ㊙️ 收藏本章": "novelBookmarkAdd()" },
-    {"📃 🚫 追更系列": "seriesWatchFactory()" },
-    {"❤️ 收藏系列": "novelsBookmarkAdd()" },
+let getNovelId = () => {
+    try { return chapter.url.match(/novel\/(\d+)/)[1] } catch(e) {}
+    try { return chapter.url.match(/\d+/)[0] } catch(e) {}
+    return 0
+}
+let getNovelData = (novelId) => {
+    let data = getFromCacheObject(urlNovelDetailed(novelId)).body
+    if (!data) data = getAjaxJson(urlNovelDetailed(novelId)).body
+    if (!data) data = {}
+    return data
+}
+// 按状态二选一：status 为真取 onItem，否则取 offItem
+let pickItem = (status, onItem, offItem) => status ? onItem : offItem
+// let pickItem = (status, onItem, offItem) => {
+//     // SWITCH_EMOJI === true 为按钮模式显示点击后的动作，false 为开关模式显示当前状态
+//     if (!settings.SWITCH_EMOJI) status = !status
+//     return status ? onItem : offItem
+// }
 
-    {"🖤 取消收藏": "novelsBookmarkDelete()" },
-    {"⭐️ ⚫️ 关注作者": "userFollowFactory()"},
-    {"🚫 ⭕️ 屏蔽作者": "userBlock()"},
-]
 
-if (settings.SHOW_QUESTION && BOOK) {
-    let getNovelId = () => {
-        try { return chapter.url.match(/novel\/(\d+)/)[1] } catch(e) {}
-        try { return chapter.url.match(/\d+/)[0] } catch(e) {}
-        return 0
+let novelData = {}
+let novel = [{"章节名称": "text"}]
+if (BOOK) {
+    novelData = getNovelData(getNovelId())
+    let isBookmarkPublic = novelData?.isBookmarkPublic
+    if (isBookmarkPublic === undefined) isBookmarkPublic = novelData?.bookmarkData?.private === false
+
+    let isWatched = novelData?.isWatched
+    if (isWatched === undefined) isWatched = novelData?.seriesNavData?.isWatched
+    if (isWatched === undefined) {
+        let seriesId = novelData?.seriesNavData?.seriesId || novelData?.seriesId
+        if (seriesId) isWatched = getAjaxJson(urlSeriesDetailed(seriesId)).body?.isWatched
     }
-    let getNovelData = (novelId) => {
-        try { return getFromCacheObject(urlNovelDetailed(novelId)).body } catch(e) {}
-        try { return getAjaxJson(urlNovelDetailed(novelId)).body } catch(e) {}
-        return {}
-    }
 
+    let isFollowed = getAjaxJson(urlUserDetailed(novelData.userId)).body?.isFollowed
+    let isBlocked = getFromCacheMap("blockAuthorMap").has(String(novelData.userId))
+
+    novel = novel.concat([
+        pickItem(isBookmarkPublic,
+            {"㊙️ 私密收藏": "novelBookmarkAdd(1)"},
+            {"❤️ 公开收藏": "novelBookmarkAdd(0)"}),
+        pickItem(isWatched,
+            {"🚫 取消追更": "seriesUnWatch()"},
+            {"📃 追更系列": "seriesWatch()"}),
+
+        {"❤️ 收藏系列": "novelsBookmarkAdd()"},
+        {"🖤 取消收藏": "novelsBookmarkDelete()"},
+
+        pickItem(isFollowed,
+            {"🚫 取关作者": "userUnFollow()"},
+            {"⭐️ 关注作者": "userFollow()"}),
+        pickItem(isBlocked,
+            {"✅ 取消屏蔽": "userBlock()"},
+            {"🚫 屏蔽作者": "userBlock()"}),
+    ])
+}
+
+if (BOOK && settings.SHOW_QUESTION) {
     let pixivUid = String(getFromCache("pixivUid"))
-    let novelData = getNovelData(getNovelId())
     let showChoices = novelData.pollData && pixivUid !== novelData.userId && !novelData.pollData.selectedValue
     if (settings.DEBUG) showChoices = !!novelData.pollData
     if (showChoices) {
@@ -163,13 +197,15 @@ if (BOOK) {
 // 处理按钮
 li.forEach(item => {
     item.name = Object.keys(item)[0]
-    if (!environment?.IS_LEGADO_SIGMA) {
-        item.name = item.name.replace(/🚫 |⚫️ |㊙️ /g, "")
-    }
     let list = item.name.split(" ")
-    if (list.length === 1 ) {
+    if (!environment?.IS_LEGADO_SIGMA && list.length === 3) {
+        list = [list[0], list[2]]
+    }
+
+    if (list.length === 1) {
         item.type = "text"
     } else if (list.length === 2) {
+        item.name = list.join(" ")
         item.type = "button"
         item.action = Object.values(item)[0]
     } else {
@@ -178,7 +214,8 @@ li.forEach(item => {
         item.action = Object.values(item)[0]
 
         let settingName = item.action.split("'")[1]
-        const status = settings.SWITCH_EMOJI ? !settings[settingName] : settings[settingName]
+        // item.default = settings[settingName] ? list[0] : list[1]
+        let status = settings.SWITCH_EMOJI ? !settings[settingName] : settings[settingName]
         item.default = `${status ? list[0] : list[1]} `
 
         list.length = list.length - 1

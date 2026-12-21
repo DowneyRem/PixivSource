@@ -163,7 +163,7 @@ function publicFunc() {
         cache.delete("pixivUid")
         cache.delete("pixivCookie")
         cache.delete("pixivCsrfToken")
-        cache.delete("PixivHeaders")
+        cache.delete("pixivHeaders")
     }
 
     // 获取 Csrf Token，以便进行收藏等请求
@@ -206,12 +206,8 @@ function publicFunc() {
 
     // 屏蔽作者
     u.authorFilter = function(novels) {
-        let blockAuthorList = getFromCacheObject("blockAuthorList")
-        if (Array.isArray(blockAuthorList)) {
-            java.log(`🚫 屏蔽作者ID：${JSON.stringify(blockAuthorList)}`)
-            let blockAuthorSet = new Set(blockAuthorList.map(id => String(id)))
-            novels = novels.filter(novel => !blockAuthorSet.has(String(novel.userId)))
-        }
+        let blockAuthorMap = getFromCacheMap("blockAuthorMap")
+        novels = novels.filter(novel => !blockAuthorMap.has(String(novel.userId)))
         return novels
     }
 
@@ -219,8 +215,8 @@ function publicFunc() {
     // 过滤收藏与追更
     u.novelFilter = function(novels) {
         let novels1 = [], novels2 = []
-        let likeNovels = getFromCacheObject("likeNovels")
-        let watchedSeries = getFromCacheObject("watchedSeries")
+        let likeNovels = getFromCacheObject("likeNovels") || []
+        let watchedSeries = getFromCacheObject("watchedSeries") || []
         let novels0 = novels.map(novel => novel.id)
 
         java.log(`${util.checkStatus(!util.settings.HIDE_LIKE_NOVELS)}显示收藏小说`)

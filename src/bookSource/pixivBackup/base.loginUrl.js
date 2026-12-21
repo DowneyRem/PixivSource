@@ -30,8 +30,8 @@ function removeCookie() {
 
 function removeCacheList(listName) {
     let list = getFromCacheObject(listName)
-    list.forEach(item => cache.delete(`collect${item}`))
-    if (listName !== "blockAuthorList") cache.delete(listName)
+    if (list) list.forEach(item => cache.delete(`collect${item}`))
+    cache.delete(listName)
 }
 
 function removeLikeDataCache() {
@@ -68,6 +68,15 @@ function getCsrfToken() {
     return pixivCsrfToken
 }
 
+function getNovelIdsFromSeries(seriesId) {
+    let novelIds = getFromCacheObject(`novelIds${seriesId}`)
+    if (!novelIds) {
+        novelIds = getAjaxJson(urlSeriesNovelsTitles(seriesId), true).body.map(item => item.id)
+        putInCacheObject(`novelIds${seriesId}`, novelIds, cacheSaveSeconds)
+    }
+    return novelIds
+}
+
 function getNovelId(seriesId) {
     if (chapter) {
         try {
@@ -84,41 +93,30 @@ function getNovelId(seriesId) {
     }
 
     if (seriesId) {
-        let novelIds = getFromCacheObject(`novelIds${seriesId}`)
-        if (novelIds) {
-            return getFromCacheObject(`novelIds${seriesId}`)[book.durChapterIndex]
-        } else {
-            return getAjaxJson(urlSeriesNovelsTitles(seriesId), true).body[book.durChapterIndex].id
-        }
+        return getNovelIdsFromSeries(seriesId)[book.durChapterIndex]
     }
 }
 
 function getNovel() {
-    let environment = getFromCacheObject("pixivEnvironment")
-    if (environment.IS_LEGADO_SIGMA) {
-        try {
-            let novel = {}
-            if (book.bookUrl.includes("series")) {
-                novel.seriesId = book.bookUrl.match(/\d+/)[0]
-                novel.seriesTitle = book.name
-                novel.id = getNovelId(novel.seriesId)
-                novel.title = book.durChapterTitle
-            } else {
-                novel.seriesId = 0
-                novel.seriesTitle = ""
-                novel.id = book.bookUrl.match(/\d+/)[0]
-                novel.title = book.name
-            }
-            novel.author = novel.userName = book.author.replace("@", "")
-            let resp = getAjaxJson(urlNovelDetailed(novel.id)).body
-            novel.userId = resp.userId
-            novel.question = resp?.pollData?.question || ""
-            // java.log(JSON.stringify(novel))
-            return novel
-        } catch (e) {
-            // 无法阻止后续函数在日志中报错
-            return sleepToast("🔰 功能提示\n\n⚠️ 请在【小说正文】使用该功能")
+    if (typeof book !== 'undefined' && book) {
+        let novel = {}
+        if (book.bookUrl.includes("series")) {
+            novel.seriesId = book.bookUrl.match(/\d+/)[0]
+            novel.seriesTitle = book.name
+            novel.id = getNovelId(novel.seriesId)
+            novel.title = book.durChapterTitle
+        } else {
+            novel.seriesId = 0
+            novel.seriesTitle = ""
+            novel.id = book.bookUrl.match(/\d+/)[0]
+            novel.title = book.name
         }
+        novel.author = novel.userName = book.author.replace("@", "")
+        let resp = getAjaxJson(urlNovelDetailed(novel.id)).body
+        novel.userId = resp.userId
+        novel.question = resp?.pollData?.question || ""
+        // java.log(JSON.stringify(novel))
+        return novel
     } else {  // 兼容用
         return getFromCacheObject("novel")
     }
@@ -126,7 +124,6 @@ function getNovel() {
 
 function getPostBody(url, body, headers) {
     if (headers === undefined) headers = getFromCacheObject("pixivHeaders")
-    // if (headers === undefined) headers = getFromCacheObject("headers")
     if (isJsonString(body)) {
         headers["content-type"] = "application/json; charset=utf-8"
     } else if (typeof body === "string") {
@@ -150,11 +147,14 @@ function getPostBody(url, body, headers) {
     }
 }
 
-function novelBookmarkAdd() {
-    let restrict = 0
+function novelBookmarkAdd(restrict) {
     let novel = getNovel()
     let novelObj = getAjaxJson(urlNovelDetailed(novel.id), true)
-    if (novelObj.body.bookmarkData && novelObj.body.bookmarkData.private === false) restrict = 1
+    if (restrict === undefined) {
+        restrict = 0
+        if (novelObj.body.bookmarkData?.private === false) restrict = 1
+    }
+
     let resp = getPostBody(
         "https://www.pixiv.net/ajax/novels/bookmarks/add",
         JSON.stringify({"novel_id": novel.id, "restrict": restrict, "comment":"", "tags":[]})
@@ -163,39 +163,44 @@ function novelBookmarkAdd() {
         sleepToast(`❤️ 收藏小说\n\n⚠️ 收藏【${novel.title}】失败`)
         shareFactory("novel")
     } else {
-        putInCacheObject(`collect${novel.id}`, resp.body)
-        let likeNovels = getFromCacheObject("likeNovels")
-        likeNovels.push(Number(novel.id))
-        putInCacheObject("likeNovels", likeNovels)
+        if (restrict === 1) sleepToast(`㊙️ 私密收藏\n\n✅ 已私密收藏\n${novel.title}`)
+        else sleepToast(`❤️ 公开收藏\n\n✅ 已公开收藏\n${novel.title}`)
+
+        let bookmarkId = resp.body
+        if (!bookmarkId) bookmarkId = getNovelBookmarkId(novel.id)
+        let bookmarksMap = getFromCacheMap("bookmarksMap")
+        bookmarksMap.set(String(novel.id), bookmarkId)
+        putInCacheMap("bookmarksMap", bookmarksMap)
 
         let novelObj = getAjaxJson(urlNovelDetailed(novel.id))
-        novelObj.body.isBookmark = true
+        novelObj.body.bookmarkData = {}
+        novelObj.body.bookmarkData.id = bookmarkId
+        novelObj.body.bookmarkData.private = Boolean(restrict)
+        novelObj.body.isBookmarkPublic = !Boolean(restrict)
         putInCacheObject(urlNovelDetailed(novel.id), novelObj, cacheSaveSeconds)
-    }
 
-    if (restrict === 1) {
-        sleepToast(`㊙️ 私密收藏\n\n✅ 已私密收藏\n${novel.title}`)
-    } else {
-        sleepToast(`❤️ 公开收藏\n\n✅ 已公开收藏\n${novel.title}`)
+        let likeNovels = getFromCacheObject("likeNovels") || []
+        likeNovels.push(Number(novel.id))
+        putInCacheObject("likeNovels", likeNovels)
     }
+    try { java.reLoginView() } catch (e) {}
 }
 
 function getNovelBookmarkId(novelId) {
-    let bookmarkId = getFromCacheObject(`collect${novelId}`)
-    if (bookmarkId === null) {
-        try {
-            bookmarkId = getAjaxJson(urlNovelBookmarkData(novelId), true).body.bookmarkData.id
-        } catch (e) {
-            bookmarkId = 0
-        }
-    }
+    let bookmarkId = 0
+    let bookmarksMap = getFromCacheMap("bookmarksMap")
+    bookmarkId = bookmarksMap.get(String(novelId))
+    if (!bookmarkId) bookmarkId = getFromCacheObject(`collect${novelId}`) //只读不写
+    if (!bookmarkId) bookmarkId = getAjaxJson(urlNovelDetailed(novelId)).body?.bookmarkData?.id
+    if (!bookmarkId) bookmarkId = getAjaxJson(urlNovelBookmarkData(novelId), true).body?.bookmarkData?.id
+    if (!bookmarkId) bookmarkId = 0
     return bookmarkId
 }
 
 function novelBookmarkDelete() {
     let novel = getNovel()
     let bookmarkId = getNovelBookmarkId(novel.id)
-    if (bookmarkId === 0) return sleepToast(`🖤 取消收藏\n\n✅ 已经取消收藏\n${novel.title}`)
+    if (!bookmarkId) return sleepToast(`🖤 取消收藏\n\n✅ 已经取消收藏\n${novel.title}`)
 
     let resp = getPostBody(
         "https://www.pixiv.net/ajax/novels/bookmarks/delete",
@@ -205,37 +210,55 @@ function novelBookmarkDelete() {
         sleepToast(`🖤 取消收藏\n\n⚠️ 取消收藏失败\n${novel.title}`)
         shareFactory("novel")
     } else {
-        cache.delete(`collect${novel.id}`)
         sleepToast(`🖤 取消收藏\n\n✅ 已经取消收藏\n${novel.title}`)
 
-        let likeNovels = getFromCacheObject("likeNovels")
-        likeNovels = likeNovels.filter(item => item !== Number(novel.id))
-        putInCacheObject("likeNovels", likeNovels)
+        let bookmarksMap = getFromCacheMap("bookmarksMap")
+        bookmarksMap.delete(String(novel.id))
+        putInCacheMap("bookmarksMap", bookmarksMap)
+        cache.delete(`collect${novel.id}`)
 
         let novelObj = getAjaxJson(urlNovelDetailed(novel.id))
-        novelObj.body.isBookmark = false
+        novelObj.body.bookmarkData = null
+        novelObj.body.isBookmarkPublic = false
         putInCacheObject(urlNovelDetailed(novel.id), novelObj, cacheSaveSeconds)
+
+        let likeNovels = getFromCacheObject("likeNovels") || []
+        likeNovels = likeNovels.filter(item => item !== Number(novel.id))
+        putInCacheObject("likeNovels", likeNovels)
     }
+    try { java.reLoginView() } catch (e) {}
+}
+
+function clearCachedNovelBookmarked(novelId) {
+    let obj = getFromCacheObject(urlNovelDetailed(novelId))
+    if (!obj || !obj.body) return
+    obj.body.isBookmarkPublic = false
+    obj.body.bookmarkData = null
+    putInCacheObject(urlNovelDetailed(novelId), obj, cacheSaveSeconds)
 }
 
 function novelsBookmarkDelete() {
     let novel = getNovel()
+    let environment = getFromCacheObject("pixivEnvironment")
+    if (!environment.IS_LEGADO_SIGMA) isLongClick = undefined
+
     if (!isLongClick) {
-        if (!novel.seriesId) sleepToast(`🖤 取消收藏\n\n正在取消收藏【本章】`)
-        else sleepToast(`🖤 取消收藏\n\n正在取消收藏【本章】\n长按可取消收藏【整个系列】`)
-        return novelBookmarkDelete(0)
+        if (environment.IS_LEGADO_SIGMA) sleepToast(`🖤 取消收藏\n\n正在取消收藏【本章】\n长按可取消收藏【整个系列】`)
+        else sleepToast(`🖤 取消收藏\n\n正在取消收藏【本章】`)
+        return novelBookmarkDelete()
     }
     if (isLongClick && !novel.seriesId) {
-        return (`🖤 取消收藏系列\n\n⚠️ 【${novel.title}】非系列小说`)
+        return sleepToast(`🖤 取消收藏系列\n\n⚠️ 【${novel.title}】非系列小说`)
     }
     sleepToast(`🖤 取消收藏系列\n\n🔄 正在取消收藏系列，请稍后……`, 2)
 
     let bookmarkIds = []
-    let novelIds = getFromCacheObject(`novelIds${novel.seriesId}`)
+    let novelIds = getNovelIdsFromSeries(novel.seriesId)
     novelIds.forEach(novelId => {
         let bookmarkId = getNovelBookmarkId(novelId)
-        if (bookmarkId) bookmarkIds.push(getNovelBookmarkId(novelId))
+        if (bookmarkId) bookmarkIds.push(bookmarkId)
     })
+
     let resp = getPostBody(
         "https://www.pixiv.net/ajax/novels/bookmarks/remove",
         JSON.stringify({"bookmarkIds": bookmarkIds})
@@ -245,18 +268,25 @@ function novelsBookmarkDelete() {
         shareFactory("series")
     } else {
         sleepToast(`🖤 取消收藏系列\n\n✅ 已取消收藏【${novel.seriesTitle}】的全部篇目`)
-        novelIds.forEach(novelId => {cache.delete(`collect${novelId}`)})
 
-        let likeNovels = getFromCacheObject("likeNovels")
-        likeNovels = likeNovels.filter(item => !novelIds.includes(Number(item)))
-        putInCacheObject("likeNovels", likeNovels)
+        let bookmarksMap = getFromCacheMap("bookmarksMap")
+        bookmarksMap.delete(String(novel.id))
+        cache.delete(`collect${novel.id}`)
+        clearCachedNovelBookmarked(novel.id)
+        try { java.reLoginView() } catch (e) {}
 
         novelIds.forEach(novelId => {
-            let novelObj = getAjaxJson(urlNovelDetailed(novelId))
-            novelObj.body.isBookmark = false
-            putInCacheObject(urlNovelDetailed(novelId), novelObj, cacheSaveSeconds)
+            bookmarksMap.delete(String(novelId))
+            cache.delete(`collect${novelId}`)
+            clearCachedNovelBookmarked(novelId)
         })
+        putInCacheMap("bookmarksMap", bookmarksMap)
+
+        let likeNovels = getFromCacheObject("likeNovels") || []
+        likeNovels = likeNovels.filter(item => !novelIds.includes(Number(item)))
+        putInCacheObject("likeNovels", likeNovels)
     }
+    try { java.reLoginView() } catch (e) {}
 }
 
 function novelsBookmarkAdd() {
@@ -268,15 +298,17 @@ function novelsBookmarkAdd() {
         sleepToast(`❤️ 收藏系列\n\n🔄 正在收藏系列【${novel.seriesTitle}】，请稍后……`, 2)
     }
 
-    let novelIds = getFromCacheObject(`novelIds${novel.seriesId}`)
-    let likeNovels = getFromCacheObject("likeNovels")
-    if (likeNovels === null) likeNovels = []
+    let bookmarksMap = getFromCacheMap("bookmarksMap")
+    let likeNovels = getFromCacheObject("likeNovels") || []
+
+    let novelIds = getNovelIdsFromSeries(novel.seriesId)
     novelIds.forEach(novelId => {
+        let restrict = 0
         if (likeNovels && !likeNovels.includes(Number(novelId))) {
             sleep(0.5 * 1000 * Math.random())
             let resp = getPostBody(
                 "https://www.pixiv.net/ajax/novels/bookmarks/add",
-                JSON.stringify({"novel_id": novelId, "restrict": 0, "comment": "", "tags": []})
+                JSON.stringify({"novel_id": novelId, "restrict": restrict, "comment": "", "tags": []})
             )
 
             if (resp.error === true) {
@@ -285,17 +317,25 @@ function novelsBookmarkAdd() {
             } else if (resp.body === null) {
                 // sleepToast(`❤️ 收藏小说\n\n✅ 已经收藏【${novel.title}】了`)
             } else {
-                putInCacheObject(`collect${novelId}`, resp.body)
+                let bookmarkId = resp.body
+                if (!bookmarkId) bookmarkId = getNovelBookmarkId(novelId)
+                bookmarksMap.set(String(novelId), bookmarkId)
                 likeNovels.push(Number(novelId))
 
-                let novelObj = getAjaxJson(urlNovelDetailed(novelId))
-                novelObj.body.isBookmark = true
+                let novelObj = getFromCacheObject(urlNovelDetailed(novelId))
+                if (!novelObj || !novelObj.body) return
+                novelObj.body.bookmarkData = {}
+                novelObj.body.bookmarkData.id = bookmarkId
+                novelObj.body.bookmarkData.private = Boolean(restrict)
+                novelObj.body.isBookmarkPublic = !Boolean(restrict)
                 putInCacheObject(urlNovelDetailed(novelId), novelObj, cacheSaveSeconds)
             }
         }
     })
+    putInCacheMap("bookmarksMap", bookmarksMap)
     putInCacheObject("likeNovels", likeNovels)
     sleepToast(`❤️ 收藏系列\n\n✅ 已经收藏【${novel.seriesTitle}】全部章节`)
+    try { java.reLoginView() } catch (e) {}
 }
 
 function novelMarker(page) {
@@ -314,15 +354,29 @@ function novelMarker(page) {
         shareFactory("novel")
     } else if (lastMarker === true) {
         putInCache(`marker${novel.id}`, false)
-        sleepToast(`🏷️ 添加书签\n\n✅ 已删除书签`)
+        sleepToast(`🏷️ 删除书签\n\n✅ 已删除书签`)
     } else {
         putInCache(`marker${novel.id}`, true)
         sleepToast(`🏷️ 添加书签\n\n✅ 已加入书签`)
     }
+    try { java.reLoginView() } catch (e) {}
+}
+
+// 只更新已缓存的小说详情，避免触发网络请求
+function updateCachedNovelWatched(novelId, isWatched) {
+    let obj = getFromCacheObject(urlNovelDetailed(novelId))
+    if (!obj || !obj.body) return
+    obj.body.isWatched = isWatched
+    obj.body.seriesNavData.isWatched = isWatched
+    putInCacheObject(urlNovelDetailed(novelId), obj, cacheSaveSeconds)
 }
 
 function seriesWatch() {
     let novel = getNovel()
+    if (!novel.seriesId) {
+        return sleepToast(`📃 追更系列\n\n⚠️ 【${novel.title}】非系列小说，无法加入追更列表`)
+    }
+
     let resp = getPostBody(
         `https://www.pixiv.net/ajax/novel/series/${novel.seriesId}/watch`,
         "{}"
@@ -331,116 +385,141 @@ function seriesWatch() {
         sleepToast(`📃 追更系列\n\n⚠️ 追更【${novel.seriesTitle}】失败`, 1)
         shareFactory("series")
     } else {
-        putInCache(`watch${novel.seriesId}`, true)
+        let isWatched = true
         sleepToast(`📃 追更系列\n\n✅ 已追更【${novel.seriesTitle}】`)
+        updateCachedNovelWatched(novel.id, isWatched)
+        try { java.reLoginView() } catch (e) {}
 
-        let watchedSeries = getFromCacheObject("watchedSeries")
+        let watchedSeries = getFromCacheObject("watchedSeries") || []
         watchedSeries.push(Number(novel.seriesId))
         putInCacheObject("watchedSeries", watchedSeries)
 
-        let novelObj = getAjaxJson(urlSeriesDetailed(novel.seriesId))
-        novelObj.body.isWatched = true
-        putInCacheObject(urlSeriesDetailed(novel.seriesId), novelObj, cacheSaveSeconds)
+        let seriesObj = getAjaxJson(urlSeriesDetailed(novel.seriesId))
+        seriesObj.body.isWatched = isWatched
+        putInCacheObject(urlSeriesDetailed(novel.seriesId), seriesObj, cacheSaveSeconds)
+
+        let novelIds = getNovelIdsFromSeries(novel.seriesId)
+        novelIds.forEach(novelId => updateCachedNovelWatched(novelId, isWatched))
     }
+    try { java.reLoginView() } catch (e) {}
 }
 
 function seriesUnWatch() {
     let novel = getNovel()
+    if (!novel.seriesId) {
+        return sleepToast(`🚫 取消追更系列\n\n⚠️ 【${novel.title}】非系列小说，无需取消追更`)
+    }
+
     let resp = getPostBody(
         `https://www.pixiv.net/ajax/novel/series/${novel.seriesId}/unwatch`,
         "{}"
     )
     if (resp.error === true) {
-        sleepToast(`📃 追更系列\n\n⚠️ 取消追更【${novel.seriesTitle}】失败`, 1)
+        sleepToast(`🚫 取消追更系列\n\n⚠️ 取消追更【${novel.seriesTitle}】失败`, 1)
         shareFactory("series")
     } else {
-        cache.delete(`watch${novel.seriesId}`)
-        sleepToast(`📃 追更系列\n\n✅ 已取消追更【${novel.seriesTitle}】`)
+        let isWatched = false
+        sleepToast(`🚫 取消追更系列\n\n✅ 已取消追更【${novel.seriesTitle}】`)
+        updateCachedNovelWatched(novel.id, isWatched)
+        try { java.reLoginView() } catch (e) {}
 
-        let watchedSeries = getFromCacheObject("watchedSeries")
+        let watchedSeries = getFromCacheObject("watchedSeries") || []
         watchedSeries = watchedSeries.filter(item => item !== Number(novel.seriesId))
         putInCacheObject("watchedSeries", watchedSeries)
 
-        let novelObj = getAjaxJson(urlSeriesDetailed(novel.seriesId))
-        novelObj.body.isWatched = false
-        putInCacheObject(urlSeriesDetailed(novel.seriesId), novelObj, cacheSaveSeconds)
+        let seriesObj = getAjaxJson(urlSeriesDetailed(novel.seriesId))
+        seriesObj.body.isWatched = isWatched
+        putInCacheObject(urlSeriesDetailed(novel.seriesId), seriesObj, cacheSaveSeconds)
+
+        let novelIds = getNovelIdsFromSeries(novel.seriesId)
+        novelIds.forEach(novelId => updateCachedNovelWatched(novelId, isWatched))
     }
+    try { java.reLoginView() } catch (e) {}
 }
 
-function seriesWatchFactory(code) {
-    if (code === undefined) code = 1
+function seriesWatchFactory() {
     let novel = getNovel()
     if (!novel.seriesId) {
         return sleepToast(`📃 追更系列\n\n⚠️ 【${novel.title}】非系列小说，无法加入追更列表`)
     }
 
-    let lastStatus = getFromCacheObject(`watch${novel.seriesId}`)
-    if (lastStatus === true) code = 0
-    if (code === 0) seriesUnWatch()
-    else if (code === 1) seriesWatch()
+    let seriesObj = getAjaxJson(urlSeriesDetailed(novel.seriesId)).body
+    if (seriesObj.isWatched) seriesUnWatch()
+    else seriesWatch()
+}
+
+function userFollowBrowser(novel) {
+    let headers = getFromCacheObject("pixivHeaders")
+    headers["User-Agent"] = getWebViewUA()
+    java.startBrowserAwait(`${urlUserUrl(novel.userId)}, ${JSON.stringify({headers: headers})}`, novel.userName)
+    let userObj = getAjaxJson(urlUserDetailed(novel.userId), true).body
+    return userObj.isFollowed
 }
 
 function userFollow(restrict) {
     if (restrict === undefined) restrict = 0
+    let isFollowed
     let novel = getNovel()
     let resp = getPostBody(
         "https://www.pixiv.net/bookmark_add.php",
         `mode=add&type=user&user_id=${novel.userId}&tag=""&restrict=${restrict}&format=json`
     )
     if (resp.error) {
-        sleepToast(`⭐️ 关注作者\n\n⚠️ 关注【${novel.userName}】失败\n已打开浏览器，请(上滑)手动关注`, 1)
-        java.startBrowserAwait(`${urlUserUrl(novel.userId)},
-        {"User-Agent": ${getWebViewUA()}}}`, `关注${novel.userName}`, false)
+        sleepToast(`⭐️ 关注作者\n\n⚠️ 关注【${novel.userName}】失败\n已打开浏览器，请手动关注`, 1)
+        isFollowed = userFollowBrowser(novel)
+    } else {
+        let userObj = getAjaxJson(urlUserDetailed(novel.userId))
+        isFollowed = userObj.body.isFollowed = true
+        putInCacheObject(urlUserDetailed(novel.userId), userObj, cacheSaveSeconds)
     }
-    sleepToast(`⭐️ 关注作者\n\n✅ 已关注【${novel.userName}】`)
+
+    if (isFollowed) sleepToast(`⭐️ 关注作者\n\n✅ 已关注【${novel.userName}】`, 1)
+    else sleepToast(`⭐️ 关注作者\n\n⚠️ 关注【${novel.userName}】失败`, 1)
+    try { java.reLoginView() } catch (e) {}
 }
 
 function userUnFollow() {
+    let isFollowed
     let novel = getNovel()
     let resp = getPostBody(
         "https://www.pixiv.net/rpc_group_setting.php",
         `mode=del&type=bookuser&id=${novel.userId}`
     )
-    if (resp.error === true) {
-        sleepToast(`⭐️ 关注作者\n\n⚠️ 取消关注【${novel.userName}】失败`, 1)
-        shareFactory("author")
+    if (resp.error) {
+        sleepToast(`🚫 取消关注作者\n\n⚠️ 取消关注【${novel.userName}】失败\n已打开浏览器，请手动取消关注`, 1)
+        isFollowed = userFollowBrowser(novel)
     } else {
-        sleepToast(`⭐️ 关注作者\n\n✅ 已取消关注【${novel.userName}】`)
+        let userObj = getAjaxJson(urlUserDetailed(novel.userId))
+        isFollowed = userObj.body.isFollowed = false
+        putInCacheObject(urlUserDetailed(novel.userId), userObj, cacheSaveSeconds)
     }
+
+    if (isFollowed) sleepToast(`🚫 取消关注作者\n\n⚠️ 取消关注【${novel.userName}】失败`, 1)
+    else sleepToast(`🚫 取消关注作者\n\n✅ 已取消关注【${novel.userName}】`)
+    try { java.reLoginView() } catch (e) {}
 }
 
 function userFollowFactory() {
     let novel = getNovel()
-    let lastStatus = getAjaxJson(urlUserDetailed(novel.userId), true).body.isFollowed
+    let lastStatus = getAjaxJson(urlUserDetailed(novel.userId)).body.isFollowed
     if (lastStatus) userUnFollow()
     else userFollow()
 }
 
 function userBlock() {
-    let authors = getFromCacheObject("blockAuthorList")
-    if (!authors) authors = []
-    let authorsMap = getFromCacheMap("blockAuthorMap")
-    if (!authorsMap || authorsMap.size === 0) {
-        authorsMap = new Map()
-        authors.forEach(author => {
-            authorsMap.set(author, getAjaxJson(urlUserDetailed(author)).body.name)
-        })
-    }
-
     let novel = getNovel()
+    let authorsMap = getFromCacheMap("blockAuthorMap")
+
     if (authorsMap.has(String(novel.userId))) {
         authorsMap.delete(String(novel.userId))
-        sleepToast(`🚫 屏蔽作者\n\n✅ 已取消屏蔽【${novel.userName}】\n现已恢复显示其小说`)
+        sleepToast(`✅ 取消屏蔽作者\n\n✅ 已取消屏蔽【${novel.userName}】\n现已恢复显示其小说`)
     } else if (!!novel.userId) {
         authorsMap.set(String(novel.userId), novel.userName)
         sleepToast(`🚫 屏蔽作者\n\n✅ 本地已屏蔽【${novel.userName}】\n今后不再显示其小说`)
     }
 
-    authors = Array.from(authorsMap.keys())
-    putInCacheObject("blockAuthorList", authors)
     putInCacheMap("blockAuthorMap", authorsMap)
-    // source.setVariable(authors.toString())
-    // sleepToast(JSON.stringify(authors))
+    try { java.reLoginView() } catch (e) {}
 }
 
 // 拆分长评论
@@ -558,12 +637,14 @@ function novelCommentAdd() {
 function getNovelCommentID(novelId, commentText) {
     let list = [], uid = String(getFromCacheObject("pixivUid"))
     let resp = getAjaxJson(urlNovelComments(novelId, 0, 50), true)
-    resp.body.comments.forEach(comment => {
+    let comments = resp.body?.comments || []
+    comments.forEach(comment => {
         if (comment.userId === uid && comment.comment === commentText) list.push(comment.id)
 
         if (comment.hasReplies === true) {
-            let resp = getAjaxJson(urlNovelCommentsReply(comment.id, 1), true)
-            resp.body.comments.forEach(comment => {
+            let replyResp = getAjaxJson(urlNovelCommentsReply(comment.id, 1), true)
+            let replies = replyResp.body?.comments || []
+            replies.forEach(comment => {
                 if (comment.userId === uid && comment.comment === commentText) list.push(comment.id)
             })
         }
@@ -611,7 +692,7 @@ function novelCommentDelete() {
         }
     })
     try {java.refreshContent()} catch(err) {}
-    if (comments.length >= 2) sleepToast("🗑 删除评论\n\n✅ 评论已删除完毕", 1)
+    if (commentIDs.length >= 2) sleepToast("🗑 删除评论\n\n✅ 评论已删除完毕", 1)
 }
 
 function novelPollAnswer(choiceId) {
@@ -734,7 +815,9 @@ function blockAuthorAdd() {
     else if (word) {
         sleepToast(`🚫 添加屏蔽\n${blockTypeName}\n\n⚠️ 输入【用户ID】可屏蔽该作者`)
     }
+
     putInCacheMap(`blockAuthorMap`, blockAuthors)
+    try { java.reLoginView() } catch (e) {}
 }
 
 function blockAuthorDelete() {
@@ -763,7 +846,9 @@ function blockAuthorDelete() {
     else if (word) {
         sleepToast(`⭕️ 删除屏蔽\n${blockTypeName}\n\n⚠️ 输入【用户ID】可屏蔽该作者`)
     }
+
     putInCacheMap(`blockAuthorMap`, blockAuthors)
+    try { java.reLoginView() } catch (e) {}
 }
 
 function blockAddFactory() {
@@ -880,7 +965,7 @@ function likeAuthorsDelete() {
 
     if (word === "") {
         let novel = getNovel()
-        likeAuthors.delete(novel.userId)
+        likeAuthors.delete(String(novel.userId))
         let text = `@${novel.userName} ${novel.userId}`
         sleepToast(`❤️ 他人收藏\n🖤 取消收藏\n\n✅ 已将【${text}】移出他人收藏列表了\n\n📌 【文本框】内输入【用户ID】可取消关注其他用户的收藏`)
 
@@ -921,10 +1006,10 @@ function shareFactory(type) {
 
 // 用【备份恢复】恢复登录状态后，打开浏览器不清空原有登录状态
 function startPixivSettings() {
-    let headers = getFromCacheObject("pixivHeaders")
+    let headers = getFromCacheObject("pixivHeaders") || {}
     headers["user-agent"] = getFromCache("userAgent") || ""
     headers["x-csrf-token"] = getFromCache("pixivCsrfToken") || ""
-    headers["user-agent"] = getFromCache("pixivCookie") || ""
+    headers["Cookie"] = getFromCache("pixivCookie") || ""
 
     java.startBrowser(`https://www.pixiv.net/settings/viewing, ${JSON.stringify({headers: headers})}`, "账号设置")
 }
@@ -1082,9 +1167,11 @@ function editSettings(settingName) {
     }
     putInCacheObject("pixivSettings", settings)
 
+    // 切换开关与按钮：开关显示当前状态，按钮显示点击后的动作
+    // SWITCH_EMOJI === true 为按钮模式，false 为开关模式
     if (settingName === "SWITCH_EMOJI") {
         msg = `\n\n${statusMsg(status)}　${settingsName[settingName]}\n`
-        msg += status? "设置表情对应点击设置后状态" : "设置表情对应当前设置状态"
+        msg += status? "当前为【按钮模式】\n表情显示【点击后动作】" : "当前为【开关模式】\n表情显示【当前的状态】"
 
     } else if (settingName === "FAST") {
         checkSettings(settings)
@@ -1135,21 +1222,14 @@ function refreshSettings(settingName) {
 
 function backupRestore() {
     let variable = String(result.get("书源设置") || "").trim()
-    if (!variable) variable = String(source.getVariable() || "").trim()
-
     if (variable === "") {
         let data = backupData()
         try {
             java.copyText(data)
-            java.upLoginData({"书源设置": data})
+            try { java.upLoginData({"书源设置": data}) } catch (e) {}
             sleepToast("\n💾 备份数据\n\n✅ 已导出书源数据 到剪贴板")
         } catch(e) {
-            try {
-                source.putVariable(data)
-                sleepToast("\n💾 备份恢复\n\n✅ 已导出书源数据至 源变量")
-            } catch(e) {
-                sleepToast("\n💾 备份恢复\n\n⚠️ 书源导出数据失败")
-            }
+            sleepToast("\n💾 备份数据\n\n⚠️ 书源导出数据失败")
         }
     }
 
@@ -1157,15 +1237,13 @@ function backupRestore() {
         restoreData(JSON.parse(variable))
         sleepToast("\n💾 恢复数据\n\n✅ 已导入书源数据")
         try { java.upLoginData({"书源设置": ""})} catch(e) {}
-        try { source.putVariable("") } catch(e) {}
     } else {
-        sleepToast("\n💾 备份恢复\n\n⚠️ 输入数据出错，请检查数据格式（JSON）")
+        sleepToast("\n💾 恢复数据\n\n⚠️ 输入数据出错，请检查数据格式（JSON）")
     }
 }
 
 function backupData() {
     let data = {}
-    // 账号相关
     data.pixivUid = getFromCache("pixivUid")
     data.pixivCookie = getCookie()
     data.pixivCsrfToken = getCsrfToken()
@@ -1183,7 +1261,6 @@ function backupData() {
 }
 
 function restoreData(data) {
-    // 账号相关
     let pixivCookie = stripCfCookies(data?.pixivCookie)
     if (pixivCookie) {
         removeCookie()
