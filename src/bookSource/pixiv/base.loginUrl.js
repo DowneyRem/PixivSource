@@ -160,10 +160,13 @@ function getPostBody(url, body, headers) {
 }
 
 function novelBookmarkAdd(restrict) {
-    if (restrict === undefined) restrict = 0
     let novel = getNovel()
     let novelObj = getAjaxJson(urlNovelDetailed(novel.id), true)
-    if (novelObj.body.bookmarkData && novelObj.body.bookmarkData.private === false) restrict = 1
+    if (restrict === undefined) {
+        restrict = 0
+        if (novelObj.body.bookmarkData?.private === false) restrict = 1
+    }
+
     let resp = getPostBody(
         "https://www.pixiv.net/ajax/novels/bookmarks/add",
         JSON.stringify({"novel_id": novel.id, "restrict": restrict, "comment":"", "tags":[]})
@@ -172,6 +175,9 @@ function novelBookmarkAdd(restrict) {
         sleepToast(`❤️ 收藏小说\n\n⚠️ 收藏【${novel.title}】失败`)
         shareFactory("novel")
     } else {
+        if (restrict === 1) sleepToast(`㊙️ 私密收藏\n\n✅ 已私密收藏\n${novel.title}`)
+        else sleepToast(`❤️ 公开收藏\n\n✅ 已公开收藏\n${novel.title}`)
+
         putInCacheObject(`collect${novel.id}`, resp.body)
         let likeNovels = getFromCacheObject("likeNovels")
         likeNovels.push(Number(novel.id))
@@ -180,12 +186,6 @@ function novelBookmarkAdd(restrict) {
         let novelObj = getAjaxJson(urlNovelDetailed(novel.id))
         novelObj.body.isBookmarkPublic = !Boolean(restrict)
         putInCacheObject(urlNovelDetailed(novel.id), novelObj, cacheSaveSeconds)
-    }
-
-    if (restrict === 1) {
-        sleepToast(`㊙️ 私密收藏\n\n✅ 已私密收藏\n${novel.title}`)
-    } else {
-        sleepToast(`❤️ 公开收藏\n\n✅ 已公开收藏\n${novel.title}`)
     }
     try { java.reLoginView() } catch (e) {}
 }
