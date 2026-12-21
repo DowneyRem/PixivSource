@@ -155,8 +155,8 @@ function getPostBody(url, body, headers) {
     }
 }
 
-function novelBookmarkAdd() {
-    let restrict = 0
+function novelBookmarkAdd(restrict) {
+    if (restrict === undefined) restrict = 0
     let novel = getNovel()
     let novelObj = getAjaxJson(urlNovelDetailed(novel.id), true)
     if (novelObj.body.bookmarkData && novelObj.body.bookmarkData.private === false) restrict = 1
@@ -325,7 +325,7 @@ function novelMarker(page) {
         shareFactory("novel")
     } else if (lastMarker === true) {
         putInCache(`marker${novel.id}`, false)
-        sleepToast(`🏷️ 添加书签\n\n✅ 已删除书签`)
+        sleepToast(`🏷️ 删除书签\n\n✅ 已删除书签`)
     } else {
         putInCache(`marker${novel.id}`, true)
         sleepToast(`🏷️ 添加书签\n\n✅ 已加入书签`)
