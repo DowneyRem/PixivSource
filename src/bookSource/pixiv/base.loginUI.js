@@ -196,13 +196,15 @@ if (BOOK) {
 // 处理按钮
 li.forEach(item => {
     item.name = Object.keys(item)[0]
-    if (!environment?.IS_LEGADO_SIGMA) {
-        item.name = item.name.replace(/🚫 |⚫️ |㊙️ /g, "")
-    }
     let list = item.name.split(" ")
-    if (list.length === 1 ) {
+    if (!environment?.IS_LEGADO_SIGMA && list.length === 3) {
+        list = [list[0], list[2]]
+    }
+
+    if (list.length === 1) {
         item.type = "text"
     } else if (list.length === 2) {
+        item.name = list.join(" ")
         item.type = "button"
         item.action = Object.values(item)[0]
     } else {
