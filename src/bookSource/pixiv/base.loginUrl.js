@@ -402,8 +402,8 @@ function seriesWatchFactory() {
         return sleepToast(`📃 追更系列\n\n⚠️ 【${novel.title}】非系列小说，无法加入追更列表`)
     }
 
-    let novelObj = getAjaxJson(urlSeriesDetailed(novel.seriesId))
-    if (novelObj.body.isWatched) seriesUnWatch()
+    let seriesObj = getAjaxJson(urlSeriesDetailed(novel.seriesId)).body
+    if (seriesObj.isWatched) seriesUnWatch()
     else seriesWatch()
 }
 
