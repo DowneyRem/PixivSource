@@ -344,18 +344,23 @@ function seriesWatch() {
         sleepToast(`📃 追更系列\n\n⚠️ 追更【${novel.seriesTitle}】失败`, 1)
         shareFactory("series")
     } else {
-        putInCache(`watch${novel.seriesId}`, true)
         sleepToast(`📃 追更系列\n\n✅ 已追更【${novel.seriesTitle}】`)
 
         let watchedSeries = getFromCacheObject("watchedSeries")
         watchedSeries.push(Number(novel.seriesId))
         putInCacheObject("watchedSeries", watchedSeries)
 
-        let novelObj = getAjaxJson(urlNovelDetailed(novel.id))
         let seriesObj = getAjaxJson(urlSeriesDetailed(novel.seriesId))
-        novelObj.body.seriesNavData.isWatched = novelObj.body.isWatched = seriesObj.body.isWatched = true
-        putInCacheObject(urlNovelDetailed(novel.id), novelObj, cacheSaveSeconds)
+        seriesObj.body.isWatched = true
         putInCacheObject(urlSeriesDetailed(novel.seriesId), seriesObj, cacheSaveSeconds)
+        try { java.reLoginView() } catch (e) {}
+
+        let novelIds = getNovelIdsFromSeries(novel.seriesId)
+        novelIds.forEach(novelId => {
+            let novelObj = getAjaxJson(urlNovelDetailed(novelId))
+            novelObj.body.isWatched = novelObj.body.seriesNavData.isWatched = true
+            putInCacheObject(urlNovelDetailed(novelId), novelObj, cacheSaveSeconds)
+        })
     }
     try { java.reLoginView() } catch (e) {}
 }
@@ -367,21 +372,26 @@ function seriesUnWatch() {
         "{}"
     )
     if (resp.error === true) {
-        sleepToast(`📃 追更系列\n\n⚠️ 取消追更【${novel.seriesTitle}】失败`, 1)
+        sleepToast(`🚫 取消追更系列\n\n⚠️ 取消追更【${novel.seriesTitle}】失败`, 1)
         shareFactory("series")
     } else {
-        cache.delete(`watch${novel.seriesId}`)
-        sleepToast(`📃 追更系列\n\n✅ 已取消追更【${novel.seriesTitle}】`)
+        sleepToast(`🚫 取消追更系列\n\n✅ 已取消追更【${novel.seriesTitle}】`)
 
         let watchedSeries = getFromCacheObject("watchedSeries")
         watchedSeries = watchedSeries.filter(item => item !== Number(novel.seriesId))
         putInCacheObject("watchedSeries", watchedSeries)
 
-        let novelObj = getAjaxJson(urlNovelDetailed(novel.id))
         let seriesObj = getAjaxJson(urlSeriesDetailed(novel.seriesId))
-        novelObj.body.isWatched = seriesObj.body.isWatched = false
-        putInCacheObject(urlNovelDetailed(novel.id), novelObj, cacheSaveSeconds)
+        seriesObj.body.isWatched = false
         putInCacheObject(urlSeriesDetailed(novel.seriesId), seriesObj, cacheSaveSeconds)
+        try { java.reLoginView() } catch (e) {}
+
+        let novelIds = getNovelIdsFromSeries(novel.seriesId)
+        novelIds.forEach(novelId => {
+            let novelObj = getAjaxJson(urlNovelDetailed(novelId))
+            novelObj.body.isWatched = novelObj.body.seriesNavData.isWatched = false
+            putInCacheObject(urlNovelDetailed(novelId), novelObj, cacheSaveSeconds)
+        })
     }
     try { java.reLoginView() } catch (e) {}
 }

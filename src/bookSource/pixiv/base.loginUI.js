@@ -63,6 +63,7 @@ if (BOOK) {
     if (isBookmarkPublic === undefined) isBookmarkPublic = novelData.bookmarkData?.private === false
 
     let isWatched = novelData.isWatched
+    if (isWatched === undefined) isWatched = novelData.seriesNavData?.isWatched
     if (isWatched === undefined) {
         let seriesId = novelData.seriesNavData?.seriesId || novelData?.seriesId
         if (seriesId) isWatched = getAjaxJson(urlSeriesDetailed(seriesId)).body.isWatched
