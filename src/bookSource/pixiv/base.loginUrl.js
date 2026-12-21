@@ -36,8 +36,8 @@ function removeCookie() {
 
 function removeCacheList(listName) {
     let list = getFromCacheObject(listName)
-    list.forEach(item => cache.delete(`collect${item}`))
-    if (listName !== "blockAuthorList") cache.delete(listName)
+    if (list) list.forEach(item => cache.delete(`collect${item}`))
+    cache.delete(listName)
 }
 
 function removeLikeDataCache() {
