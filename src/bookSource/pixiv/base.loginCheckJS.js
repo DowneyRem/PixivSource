@@ -163,7 +163,7 @@ function publicFunc() {
         cache.delete("pixivUid")
         cache.delete("pixivCookie")
         cache.delete("pixivCsrfToken")
-        cache.delete("PixivHeaders")
+        cache.delete("pixivHeaders")
     }
 
     // 获取 Csrf Token，以便进行收藏等请求
@@ -215,8 +215,8 @@ function publicFunc() {
     // 过滤收藏与追更
     u.novelFilter = function(novels) {
         let novels1 = [], novels2 = []
-        let likeNovels = getFromCacheObject("likeNovels")
-        let watchedSeries = getFromCacheObject("watchedSeries")
+        let likeNovels = getFromCacheObject("likeNovels") || []
+        let watchedSeries = getFromCacheObject("watchedSeries") || []
         let novels0 = novels.map(novel => novel.id)
 
         java.log(`${util.checkStatus(!util.settings.HIDE_LIKE_NOVELS)}显示收藏小说`)
