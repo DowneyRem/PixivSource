@@ -59,17 +59,17 @@ let novelData = {}
 let novel = [{"章节名称": "text"}]
 if (BOOK) {
     novelData = getNovelData(getNovelId())
-    let isBookmarkPublic = novelData.isBookmarkPublic
-    if (isBookmarkPublic === undefined) isBookmarkPublic = novelData.bookmarkData?.private === false
+    let isBookmarkPublic = novelData?.isBookmarkPublic
+    if (isBookmarkPublic === undefined) isBookmarkPublic = novelData?.bookmarkData?.private === false
 
-    let isWatched = novelData.isWatched
-    if (isWatched === undefined) isWatched = novelData.seriesNavData?.isWatched
+    let isWatched = novelData?.isWatched
+    if (isWatched === undefined) isWatched = novelData?.seriesNavData?.isWatched
     if (isWatched === undefined) {
-        let seriesId = novelData.seriesNavData?.seriesId || novelData?.seriesId
-        if (seriesId) isWatched = getAjaxJson(urlSeriesDetailed(seriesId)).body.isWatched
+        let seriesId = novelData?.seriesNavData?.seriesId || novelData?.seriesId
+        if (seriesId) isWatched = getAjaxJson(urlSeriesDetailed(seriesId)).body?.isWatched
     }
 
-    let isFollowed = getAjaxJson(urlUserDetailed(novelData.userId)).body.isFollowed
+    let isFollowed = getAjaxJson(urlUserDetailed(novelData.userId)).body?.isFollowed
     let isBlocked = getFromCacheMap("blockAuthorMap").has(String(novelData.userId))
 
     novel = novel.concat([
