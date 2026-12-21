@@ -412,6 +412,10 @@ function seriesWatch() {
 
 function seriesUnWatch() {
     let novel = getNovel()
+    if (!novel.seriesId) {
+        return sleepToast(`🚫 取消追更系列\n\n⚠️ 【${novel.title}】非系列小说，无需取消追更`)
+    }
+
     let resp = getPostBody(
         `https://www.pixiv.net/ajax/novel/series/${novel.seriesId}/unwatch`,
         "{}"
@@ -425,7 +429,7 @@ function seriesUnWatch() {
         updateCachedNovelWatched(novel.id, isWatched)
         try { java.reLoginView() } catch (e) {}
 
-        let watchedSeries = getFromCacheObject("watchedSeries")
+        let watchedSeries = getFromCacheObject("watchedSeries") || []
         watchedSeries = watchedSeries.filter(item => item !== Number(novel.seriesId))
         putInCacheObject("watchedSeries", watchedSeries)
 
