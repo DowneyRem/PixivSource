@@ -379,6 +379,10 @@ function updateCachedNovelWatched(novelId, isWatched) {
 
 function seriesWatch() {
     let novel = getNovel()
+    if (!novel.seriesId) {
+        return sleepToast(`📃 追更系列\n\n⚠️ 【${novel.title}】非系列小说，无法加入追更列表`)
+    }
+
     let resp = getPostBody(
         `https://www.pixiv.net/ajax/novel/series/${novel.seriesId}/watch`,
         "{}"
@@ -392,7 +396,7 @@ function seriesWatch() {
         updateCachedNovelWatched(novel.id, isWatched)
         try { java.reLoginView() } catch (e) {}
 
-        let watchedSeries = getFromCacheObject("watchedSeries")
+        let watchedSeries = getFromCacheObject("watchedSeries") || []
         watchedSeries.push(Number(novel.seriesId))
         putInCacheObject("watchedSeries", watchedSeries)
 
