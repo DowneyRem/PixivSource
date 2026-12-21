@@ -305,8 +305,7 @@ function novelsBookmarkAdd() {
     }
 
     let bookmarksMap = getFromCacheMap("bookmarksMap")
-    let likeNovels = getFromCacheObject("likeNovels")
-    if (likeNovels === null) likeNovels = []
+    let likeNovels = getFromCacheObject("likeNovels") || []
 
     let novelIds = getNovelIdsFromSeries(novel.seriesId)
     novelIds.forEach(novelId => {
@@ -325,8 +324,8 @@ function novelsBookmarkAdd() {
                 // sleepToast(`❤️ 收藏小说\n\n✅ 已经收藏【${novel.title}】了`)
             } else {
                 let bookmarkId = resp.body
-                if (!bookmarkId) bookmarkId = getNovelBookmarkId(novel.id)
-                bookmarksMap.set(novel.id, bookmarkId)
+                if (!bookmarkId) bookmarkId = getNovelBookmarkId(novelId)
+                bookmarksMap.set(String(novelId), bookmarkId)
                 likeNovels.push(Number(novelId))
 
                 let novelObj = getFromCacheObject(urlNovelDetailed(novelId))
