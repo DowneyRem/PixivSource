@@ -195,10 +195,10 @@ function novelBookmarkAdd(restrict) {
 function getNovelBookmarkId(novelId) {
     let bookmarkId = 0
     let bookmarksMap = getFromCacheMap("bookmarksMap")
-    if (bookmarksMap) bookmarkId = bookmarksMap.get(novelId)
+    bookmarkId = bookmarksMap.get(String(novelId))
     if (!bookmarkId) bookmarkId = getFromCacheObject(`collect${novelId}`) //只读不写
-    if (!bookmarkId) bookmarkId = getAjaxJson(urlNovelDetailed(novelId)).body.bookmarkData?.id
-    if (!bookmarkId) bookmarkId = getAjaxJson(urlNovelBookmarkData(novelId), true).body.bookmarkData?.id
+    if (!bookmarkId) bookmarkId = getAjaxJson(urlNovelDetailed(novelId)).body?.bookmarkData?.id
+    if (!bookmarkId) bookmarkId = getAjaxJson(urlNovelBookmarkData(novelId), true).body?.bookmarkData?.id
     if (!bookmarkId) bookmarkId = 0
     return bookmarkId
 }
