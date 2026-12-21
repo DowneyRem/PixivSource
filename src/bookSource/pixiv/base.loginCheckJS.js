@@ -206,12 +206,8 @@ function publicFunc() {
 
     // 屏蔽作者
     u.authorFilter = function(novels) {
-        let blockAuthorList = getFromCacheObject("blockAuthorList")
-        if (Array.isArray(blockAuthorList)) {
-            java.log(`🚫 屏蔽作者ID：${JSON.stringify(blockAuthorList)}`)
-            let blockAuthorSet = new Set(blockAuthorList.map(id => String(id)))
-            novels = novels.filter(novel => !blockAuthorSet.has(String(novel.userId)))
-        }
+        let blockAuthorMap = getFromCacheMap("blockAuthorMap")
+        novels = novels.filter(novel => !blockAuthorMap.has(String(novel.userId)))
         return novels
     }
 

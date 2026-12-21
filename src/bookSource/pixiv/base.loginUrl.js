@@ -477,8 +477,6 @@ function userBlock() {
         sleepToast(`🚫 屏蔽作者\n\n✅ 本地已屏蔽【${novel.userName}】\n今后不再显示其小说`)
     }
 
-    let blockAuthorList = Array.from(authorsMap.keys())
-    putInCacheObject("blockAuthorList", blockAuthorList)
     putInCacheMap("blockAuthorMap", authorsMap)
     try { java.reLoginView() } catch (e) {}
 }
@@ -775,8 +773,6 @@ function blockAuthorAdd() {
         sleepToast(`🚫 添加屏蔽\n${blockTypeName}\n\n⚠️ 输入【用户ID】可屏蔽该作者`)
     }
 
-    let blockAuthorList = Array.from(blockAuthors.keys())
-    putInCacheObject("blockAuthorList", blockAuthorList)
     putInCacheMap(`blockAuthorMap`, blockAuthors)
     try { java.reLoginView() } catch (e) {}
 }
@@ -808,8 +804,6 @@ function blockAuthorDelete() {
         sleepToast(`⭕️ 删除屏蔽\n${blockTypeName}\n\n⚠️ 输入【用户ID】可屏蔽该作者`)
     }
 
-    let blockAuthorList = Array.from(blockAuthors.keys())
-    putInCacheObject("blockAuthorList", blockAuthorList)
     putInCacheMap(`blockAuthorMap`, blockAuthors)
     try { java.reLoginView() } catch (e) {}
 }
