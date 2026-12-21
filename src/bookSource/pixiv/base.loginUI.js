@@ -69,8 +69,7 @@ if (BOOK) {
         if (seriesId) isWatched = getAjaxJson(urlSeriesDetailed(seriesId)).body.isWatched
     }
 
-    let isFollowed = novelData.isFollowed
-    if (isFollowed === undefined) isFollowed = getAjaxJson(urlUserDetailed(novelData.userId)).body.isFollowed
+    let isFollowed = getAjaxJson(urlUserDetailed(novelData.userId)).body.isFollowed
     let isBlocked = getFromCacheMap("blockAuthorMap").has(String(novelData.userId))
 
     novel = novel.concat([
