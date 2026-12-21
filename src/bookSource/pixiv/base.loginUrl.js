@@ -185,7 +185,7 @@ function novelBookmarkAdd(restrict) {
         novelObj.body.isBookmarkPublic = !Boolean(restrict)
         putInCacheObject(urlNovelDetailed(novel.id), novelObj, cacheSaveSeconds)
 
-        let likeNovels = getFromCacheObject("likeNovels")
+        let likeNovels = getFromCacheObject("likeNovels") || []
         likeNovels.push(Number(novel.id))
         putInCacheObject("likeNovels", likeNovels)
     }
@@ -969,7 +969,7 @@ function likeAuthorsDelete() {
 
     if (word === "") {
         let novel = getNovel()
-        likeAuthors.delete(novel.userId)
+        likeAuthors.delete(String(novel.userId))
         let text = `@${novel.userName} ${novel.userId}`
         sleepToast(`❤️ 他人收藏\n🖤 取消收藏\n\n✅ 已将【${text}】移出他人收藏列表了\n\n📌 【文本框】内输入【用户ID】可取消关注其他用户的收藏`)
 
@@ -1010,10 +1010,10 @@ function shareFactory(type) {
 
 // 用【备份恢复】恢复登录状态后，打开浏览器不清空原有登录状态
 function startPixivSettings() {
-    let headers = getFromCacheObject("pixivHeaders")
+    let headers = getFromCacheObject("pixivHeaders") || {}
     headers["user-agent"] = getFromCache("userAgent") || ""
     headers["x-csrf-token"] = getFromCache("pixivCsrfToken") || ""
-    headers["user-agent"] = getFromCache("pixivCookie") || ""
+    headers["Cookie"] = getFromCache("pixivCookie") || ""
 
     java.startBrowser(`https://www.pixiv.net/settings/viewing, ${JSON.stringify({headers: headers})}`, "账号设置")
 }
