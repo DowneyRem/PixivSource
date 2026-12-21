@@ -42,9 +42,10 @@ let getNovelId = () => {
     return 0
 }
 let getNovelData = (novelId) => {
-    try { return getFromCacheObject(urlNovelDetailed(novelId)).body } catch(e) {}
-    try { return getAjaxJson(urlNovelDetailed(novelId)).body } catch(e) {}
-    return {}
+    let data = getFromCacheObject(urlNovelDetailed(novelId)).body
+    if (!data) data = getAjaxJson(urlNovelDetailed(novelId)).body
+    if (!data) data = {}
+    return data
 }
 // 按状态二选一：status 为真取 onItem，否则取 offItem
 let pickItem = (status, onItem, offItem) => status ? onItem : offItem
