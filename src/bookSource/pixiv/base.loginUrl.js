@@ -300,8 +300,10 @@ function novelsBookmarkAdd() {
                 putInCacheObject(`collect${novelId}`, resp.body)
                 likeNovels.push(Number(novelId))
 
-                let novelObj = getAjaxJson(urlNovelDetailed(novelId))
+                let novelObj = getFromCacheObject(urlNovelDetailed(novelId))
+                if (!novelObj || !novelObj.body) return
                 novelObj.body.isBookmarkPublic = !Boolean(restrict)
+                if (novelObj.body.bookmarkData) novelObj.body.bookmarkData.private = Boolean(restrict)
                 putInCacheObject(urlNovelDetailed(novelId), novelObj, cacheSaveSeconds)
             }
         }
