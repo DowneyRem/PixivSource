@@ -175,8 +175,7 @@ function novelBookmarkAdd(restrict) {
         let bookmarkId = resp.body
         if (!bookmarkId) bookmarkId = getNovelBookmarkId(novel.id)
         let bookmarksMap = getFromCacheMap("bookmarksMap")
-        if (bookmarksMap === null) bookmarksMap = new Map()
-        bookmarksMap.set(novel.id, bookmarkId)
+        bookmarksMap.set(String(novel.id), bookmarkId)
         putInCacheMap("bookmarksMap", bookmarksMap)
 
         let novelObj = getAjaxJson(urlNovelDetailed(novel.id))
@@ -305,9 +304,11 @@ function novelsBookmarkAdd() {
         sleepToast(`❤️ 收藏系列\n\n🔄 正在收藏系列【${novel.seriesTitle}】，请稍后……`, 2)
     }
 
-    let novelIds = getNovelIdsFromSeries(novel.seriesId)
+    let bookmarksMap = getFromCacheMap("bookmarksMap")
     let likeNovels = getFromCacheObject("likeNovels")
     if (likeNovels === null) likeNovels = []
+
+    let novelIds = getNovelIdsFromSeries(novel.seriesId)
     novelIds.forEach(novelId => {
         let restrict = 0
         if (likeNovels && !likeNovels.includes(Number(novelId))) {
