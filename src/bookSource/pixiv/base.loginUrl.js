@@ -103,16 +103,11 @@ function removeCache() {
     cache.delete("PixivHeaders")
 }
 
-function removeCacheList(listName) {
-    let list = getFromCacheObject(listName)
+function removeCacheList() {
+    let list = getFromCacheObject("likeNovels")
     if (list) list.forEach(item => cache.delete(`collect${item}`))
-    cache.delete(listName)
-}
-
-function removeLikeDataCache() {
-    // 删除 likeNovels 与 watchedSeries
-    removeCacheList("likeNovels")
-    removeCacheList("watchedSeries")
+    cache.delete("likeNovels")
+    cache.delete("watchedSeries")
 }
 
 
