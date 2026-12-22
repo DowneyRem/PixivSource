@@ -33,6 +33,18 @@ function isLogin() {
     return String(phpSessionId).length > MIN_SESSION_ID_LENGTH
 }
 
+function getPixivUid() {
+    if (isLogin()) {
+        let pixivUid = getPhpSessionId().split("_")[0]
+        java.log(`pixivUid: ${pixivUid}`)
+        putInCache("pixivUid", pixivUid)
+        return pixivUid
+    } else {
+        cache.delete("pixivUid")
+        return null
+    }
+}
+
 function logout() {
     removeCookie()
     java.startBrowser("https://www.pixiv.net/logout.php", "退出账号")
