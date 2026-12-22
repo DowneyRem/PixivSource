@@ -1,17 +1,22 @@
 function login() {
-    sleepToast("🔄 正在检测登陆状态，请稍候")
+    // sleepToast("🅿️ 登录账号\n\n🔄 正在检测登陆状态\n请稍候", 1)
     if (isLogin()) {
-        sleepToast("️🅿️ 登录账号\n✅ 已经登录过账号了\n\n可以点击【🔙 退出账号】来切换账号")
+        sleepToast("️🅿️ 登录账号\n\n✅ 已经登录过账号了\n点击【🔙 退出账号】可切换账号")
         return false
     }
 
     let resp = java.startBrowserAwait(`https://accounts.pixiv.net/login,
     {"headers": {"User-Agent": ${getWebViewUA()}}}`, '登录账号', false)
-    if (resp.code() === 200) {
-        getCsrfToken(); getCookie()
+
+    if (resp.code() === 200 && isLogin()) {
+        sleepToast("️🅿️ 登录账号\n\n✅ 登录成功\n点击【🔙 退出账号】可切换账号")
+
+        putInCache("pixivCookie", getCookie())
+        putInCache("pixivPhpSessionId", getPhpSessionId())
+        getPixivUid(); getCsrfToken()
         return true
     } else {
-        java.log(resp.code()); sleepToast("🅿️ 登录账号\n\n⚠️ 登录失败")
+        sleepToast("🅿️ 登录账号\n\n⚠️ 登录失败")
         return false
     }
 }
