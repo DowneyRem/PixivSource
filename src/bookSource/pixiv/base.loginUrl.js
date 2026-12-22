@@ -66,10 +66,25 @@ function getCsrfToken() {
 
 
 function logout() {
-    removeCookie()
-    java.startBrowser("https://www.pixiv.net/logout.php", "退出账号")
-    removeCookie(); removeLikeDataCache()
-    sleepToast(`✅ 已退出当前账号\n\n退出后请点击右上角的 ✔️ 退出\n\n登录请点击【登录账号】进行登录`)
+    let pixivCsrfToken = getFromCache("pixivCsrfToken")
+    if (!pixivCsrfToken) pixivCsrfToken = getCsrfToken()
+
+    let headers = Object.assign({}, getFromCacheObject("pixivHeaders"))
+    headers["content-type"] = "application/x-www-form-urlencoded; charset=utf-8"
+
+    let resp = java.post(
+        "https://www.pixiv.net/logout.php?return_to=%2F",
+        `tt=${pixivCsrfToken}`,
+        headers
+    )
+
+    let location = resp.header("Location") || ""
+    if (resp.statusCode() === 302 && location.includes("accounts.pixiv.net/logout")) {
+        java.ajax(location)
+        sleepToast(`🔙 退出账号\n\n✅ 退出成功\n登录请点击【登录账号】进行登录`)
+    } else {
+        sleepToast(`🔙 退出账号\n\n⚠️ 退出失败`)
+    }
 }
 
 function removeCookie() {
