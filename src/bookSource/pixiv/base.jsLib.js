@@ -122,6 +122,9 @@ function isHtmlString(str) {
     return str.startsWith("<!DOCTYPE html>") || str.startsWith("<!doctype html>")
 }
 function isJsonString(str) {
+    if (typeof str !== "string") return false
+    str = str.trim()
+    if (!str.startsWith("{") && !str.startsWith("[")) return false
     try {
         let result = JSON.parse(str)
         return typeof result === "object" && result !== null
