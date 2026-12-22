@@ -27,6 +27,12 @@ function getPhpSessionId() {
     else return match[1].trim()
 }
 
+function isLogin() {
+    const MIN_SESSION_ID_LENGTH = 32
+    let phpSessionId = getPhpSessionId()
+    return String(phpSessionId).length > MIN_SESSION_ID_LENGTH
+}
+
 function logout() {
     removeCookie()
     java.startBrowser("https://www.pixiv.net/logout.php", "退出账号")
