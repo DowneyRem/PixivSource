@@ -20,6 +20,13 @@ function getCookie() {
     return String(java.getCookie("https://www.pixiv.net/", null) || "")
 }
 
+function getPhpSessionId() {
+    const PHPSESSID = /(?:^|;\s*|%3[Bb]\s*)PHPSESSID\s*(?:=|%3[Dd])\s*([^;\s]+)/i
+    let match = getCookie().match(PHPSESSID)
+    if (!match) return null
+    else return match[1].trim()
+}
+
 function logout() {
     removeCookie()
     java.startBrowser("https://www.pixiv.net/logout.php", "退出账号")
