@@ -16,6 +16,10 @@ function login() {
     }
 }
 
+function getCookie() {
+    return String(java.getCookie("https://www.pixiv.net/", null) || "")
+}
+
 function logout() {
     removeCookie()
     java.startBrowser("https://www.pixiv.net/logout.php", "退出账号")
@@ -46,12 +50,6 @@ function removeLikeDataCache() {
     removeCacheList("watchedSeries")
 }
 
-function getCookie() {
-    let pixivCookie = String(java.getCookie("https://www.pixiv.net/", null))
-    if (!isLogin()) return ""
-    putInCache("pixivCookie", pixivCookie, 60*60)
-    return pixivCookie
-}
 
 // 获取 Csrf Token，以便进行收藏等请求
 // 获取方法来自脚本 Pixiv Previewer
