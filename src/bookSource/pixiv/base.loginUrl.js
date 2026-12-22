@@ -45,6 +45,21 @@ function getPixivUid() {
     }
 }
 
+// 获取方法来自 Pixiv Previewer
+// https://github.com/Ocrosoft/PixivPreviewer
+function getCsrfToken() {
+   if (isLogin()) {
+       let html = java.ajax("https://www.pixiv.net/")
+       let pixivCsrfToken = html.match(/token\\":\\"([a-z0-9]{32})/)[1]
+       putInCache("pixivCsrfToken", pixivCsrfToken)
+       return pixivCsrfToken
+   } else {
+       cache.delete("pixivCsrfToken")
+       return null
+   }
+}
+
+
 function logout() {
     removeCookie()
     java.startBrowser("https://www.pixiv.net/logout.php", "退出账号")
@@ -75,27 +90,6 @@ function removeLikeDataCache() {
     removeCacheList("watchedSeries")
 }
 
-
-// 获取 Csrf Token，以便进行收藏等请求
-// 获取方法来自脚本 Pixiv Previewer
-// https://github.com/Ocrosoft/PixivPreviewer
-// https://greasyfork.org/zh-CN/scripts/30766-pixiv-previewer/code
-function getCsrfToken() {
-    let pixivCsrfToken = getFromCache("pixivCsrfToken")
-    if (!pixivCsrfToken) {
-        let html = java.ajax("https://www.pixiv.net/")
-        try {
-            pixivCsrfToken = html.match(/token\\":\\"([a-z0-9]{32})/)[1]
-            putInCache("pixivCsrfToken", pixivCsrfToken)  // 与登录设备有关，无法存储 nul
-        } catch (e) {
-            pixivCsrfToken = null
-            cache.delete("pixivCsrfToken")  // 与登录设备有关，无法存储 nul
-            // sleepToast("⚠️ 未登录账号(pixivCsrfToken)")
-        }
-        java.log(`pixivCsrfToken:\n${pixivCsrfToken}`)
-    }
-    return pixivCsrfToken
-}
 
 function getNovelIdsFromSeries(seriesId) {
     let novelIds = getFromCacheObject(`novelIds${seriesId}`)
