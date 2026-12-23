@@ -608,8 +608,26 @@ function getHeaders() {
     return headers
 }
 
-publicFunc()
-if (result.code() === 200) {
-    getWebViewUA(); util.getCsrfToken(); util.getCookie(); getPixivUid(); getHeaders()
+function updateLoginData() {
+    if (isLogin()) {
+        let pixivCookie = getFromCache("pixivCookie")
+        if (!pixivCookie) pixivCookie = getCookie()
+        putInCache("pixivCookie", pixivCookie, 60*60)
+
+        let pixivPhpSessionId = getFromCache("pixivPhpSessionId")
+        if (!pixivPhpSessionId) pixivPhpSessionId = getPhpSessionId()
+        putInCache("pixivPhpSessionId", pixivPhpSessionId)
+
+        let pixivUid = getFromCache("pixivUid")
+        if (!pixivUid) pixivUid = getPixivUid()
+        putInCache("pixivUid", pixivUid)
+
+        let pixivCsrfToken = getFromCache("pixivCsrfToken")
+        if (!pixivCsrfToken) pixivCsrfToken = getCsrfToken()
+        putInCache("pixivCsrfToken", pixivCsrfToken)
+    }
 }
+
+publicFunc()
+getWebViewUA(); updateLoginData(); getHeaders()
 java.getStrResponse(null, null)
