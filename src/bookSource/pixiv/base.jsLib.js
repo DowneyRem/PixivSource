@@ -1,4 +1,3 @@
-var checkTimes = 0
 var cacheSaveSeconds = 30*24*60*60  // 长期缓存 30 天
 var cacheTempSeconds = 10*60*1000   // 冷却时间 10 分钟
 

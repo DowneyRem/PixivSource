@@ -563,27 +563,27 @@ function publicFunc() {
     util = u; java.put("util", objStringify(u))
 }
 
-function checkMessageThread(checkTimes) {
-    if (checkTimes === undefined) {
-        checkTimes = Number(getFromCache("checkTimes"))
-    }
-    if (checkTimes === 0 && isLogin()) {
-        let latestMsg = getAjaxJson(urlMessageThreadLatest(5))
-        if (latestMsg.error === true) {
-            java.log(JSON.stringify(latestMsg))
-        } else if (latestMsg.body.total >= 1) {
-            let msg = latestMsg.body.message_threads.filter(item => item.thread_name === "pixiv事務局")[0]
-            if (msg && new Date().getTime()- 1000*msg.modified_at <= 3*24*60*60*1000) { // 3天内进行提示
-                sleepToast(`您于 ${timeFormat(1000*msg.modified_at)} 触发 Pixiv 【过度访问】，请修改密码并重新登录。\n如已修改请忽略`, 3)
-                sleepToast(`${msg.latest_content}`, 5)
-                java.startBrowser("https://accounts.pixiv.net/password/change",'修改密码')
-            }
-        }
-    }
-    putInCache("checkTimes", checkTimes + 1, 4*60*60)  // 缓存4h，每4h提醒一次
-    // putInCache("checkTimes", checkTimes + 1, 60)  // 测试用，缓存60s，每分钟提醒一次
-    // java.log(checkTimes + 1)
-}
+// function checkMessageThread(checkTimes) {
+//     if (checkTimes === undefined) {
+//         checkTimes = Number(getFromCache("checkTimes"))
+//     }
+//     if (checkTimes === 0 && isLogin()) {
+//         let latestMsg = getAjaxJson(urlMessageThreadLatest(5))
+//         if (latestMsg.error === true) {
+//             java.log(JSON.stringify(latestMsg))
+//         } else if (latestMsg.body.total >= 1) {
+//             let msg = latestMsg.body.message_threads.filter(item => item.thread_name === "pixiv事務局")[0]
+//             if (msg && new Date().getTime()- 1000*msg.modified_at <= 3*24*60*60*1000) { // 3天内进行提示
+//                 sleepToast(`您于 ${timeFormat(1000*msg.modified_at)} 触发 Pixiv 【过度访问】，请修改密码并重新登录。\n如已修改请忽略`, 3)
+//                 sleepToast(`${msg.latest_content}`, 5)
+//                 java.startBrowser("https://accounts.pixiv.net/password/change",'修改密码')
+//             }
+//         }
+//     }
+//     putInCache("checkTimes", checkTimes + 1, 4*60*60)  // 缓存4h，每4h提醒一次
+//     // putInCache("checkTimes", checkTimes + 1, 60)  // 测试用，缓存60s，每分钟提醒一次
+//     // java.log(checkTimes + 1)
+// }
 
 function getHeaders() {
     let headers = {
@@ -611,6 +611,5 @@ function getHeaders() {
 publicFunc()
 if (result.code() === 200) {
     getWebViewUA(); util.getCsrfToken(); util.getCookie(); getPixivUid(); getHeaders()
-    if (!util.settings.FAST) checkMessageThread()   // 检测过度访问
 }
 java.getStrResponse(null, null)
