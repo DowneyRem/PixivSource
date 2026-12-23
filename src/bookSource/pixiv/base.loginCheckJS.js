@@ -143,50 +143,6 @@ function publicFunc() {
         }
     }
 
-    u.logout = function() {
-        this.removeCookie()
-        java.startBrowser("https://www.pixiv.net/logout.php", "退出账号")
-        this.removeCookie()
-        sleepToast(`✅ 已退出当前账号\n\n退出后请点击右上角的 ✔️ 退出\n\n登录请点击【登录账号】进行登录`)
-    }
-
-    u.getCookie = function() {
-        let pixivCookie = String(java.getCookie("https://www.pixiv.net/", null))
-        if (isLogin()) putInCache("pixivCookie", pixivCookie, 60*60)  // 缓存1h
-    }
-
-    u.removeCookie = function() {
-        cookie.removeCookie('https://www.pixiv.net')
-        cookie.removeCookie('https://accounts.pixiv.net')
-        cookie.removeCookie('https://accounts.google.com')
-        cookie.removeCookie('https://api.weibo.com')
-        cache.delete("pixivUid")
-        cache.delete("pixivCookie")
-        cache.delete("pixivCsrfToken")
-        cache.delete("pixivHeaders")
-    }
-
-    // 获取 Csrf Token，以便进行收藏等请求
-    // 获取方法来自脚本 Pixiv Previewer
-    // https://github.com/Ocrosoft/PixivPreviewer
-    // https://greasyfork.org/zh-CN/scripts/30766-pixiv-previewer/code
-    u.getCsrfToken = function() {
-        let pixivCsrfToken = getFromCache("pixivCsrfToken")
-        if (!pixivCsrfToken) {
-            let html = java.ajax("https://www.pixiv.net/")
-            try {
-                pixivCsrfToken = html.match(/token\\":\\"([a-z0-9]{32})/)[1]
-                putInCache("pixivCsrfToken", pixivCsrfToken)  // 与登录设备有关，无法存储 nul
-            } catch (e) {
-                pixivCsrfToken = null
-                cache.delete("pixivCsrfToken")  // 与登录设备有关，无法存储 nul
-                // sleepToast("⚠️ 未登录账号(pixivCsrfToken)")
-            }
-            java.log(`pixivCsrfToken:\n${pixivCsrfToken}`)
-        }
-        return pixivCsrfToken
-    }
-
     // 将多个长篇小说解析为一本书
     u.combineNovels = function(novels) {
         if (!util.settings.COMBINE_NOVELS) return novels
@@ -620,19 +576,6 @@ function checkMessageThread(checkTimes) {
     putInCache("checkTimes", checkTimes + 1, 4*60*60)  // 缓存4h，每4h提醒一次
     // putInCache("checkTimes", checkTimes + 1, 60)  // 测试用，缓存60s，每分钟提醒一次
     // java.log(checkTimes + 1)
-}
-
-// 获取请求的user id方便其他ajax请求构造
-function getPixivUid() {
-    // cache.delete("pixivUid")
-    let pixivUid = getFromCache("pixivUid")
-    let pixivCookie = getFromCache("pixivCookie")
-    if (!pixivUid && pixivCookie) {
-        pixivUid = pixivCookie.match(new RegExp(/PHPSESSID=(\d+)/))[1]
-        java.log(`pixivUid: ${pixivUid}`)
-        putInCache("pixivUid", pixivUid)
-    }
-    return pixivUid
 }
 
 function getHeaders() {
