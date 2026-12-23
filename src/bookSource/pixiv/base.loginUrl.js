@@ -1223,9 +1223,17 @@ function backupRestore() {
 
 function backupData() {
     let data = {}
-    data.pixivUid = getFromCache("pixivUid")
-    data.pixivCookie = getCookie()
-    data.pixivCsrfToken = getCsrfToken()
+    if (isLogin()) {
+        data.pixivUid = getPixivUid() || ""
+        data.pixivPhpSessionId = getPhpSessionId() || ""
+        data.pixivCsrfToken = getCsrfToken() || ""
+        data.pixivCookie = getCookie() || ""
+    } else {
+        data.pixivUid = ""
+        data.pixivPhpSessionId = ""
+        data.pixivCsrfToken = ""
+        data.pixivCookie = ""
+    }
 
     // 书源设置
     data.pixivSettings = getFromCacheObject("pixivSettings")
