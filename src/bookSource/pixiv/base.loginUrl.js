@@ -1251,16 +1251,20 @@ function restoreData(data) {
     let pixivCookie = stripCfCookies(data?.pixivCookie)
     if (pixivCookie) {
         removeCookie()
-        putInCache("pixivUid", data?.pixivUid)
-        putInCache("pixivCookie", pixivCookie, 60*60)
-        putInCache("pixivCsrfToken", data?.pixivCsrfToken)
+        putInCache("pixivCookie", pixivCookie, 60 * 60)
+
         cookie.setCookie("https://www.pixiv.net", pixivCookie)
         cookie.setCookie("https://accounts.pixiv.net", pixivCookie)
-        try {
-            cookie.setWebCookie("https://www.pixiv.net", pixivCookie)
-            cookie.setWebCookie("https://accounts.pixiv.net", pixivCookie)
-        } catch (e) {}
+        try { cookie.setWebCookie("https://www.pixiv.net", pixivCookie) } catch (e) {}
+        try { cookie.setWebCookie("https://accounts.pixiv.net", pixivCookie) } catch (e) {}
     }
+
+    let pixivPhpSessionId = data.pixivPhpSessionId
+    if (pixivPhpSessionId) putInCache("pixivPhpSessionId", pixivPhpSessionId)
+    let pixivUid = data?.pixivUid
+    if (pixivUid) putInCache("pixivUid", data?.pixivUid)
+    let pixivCsrfToken = data?.pixivCsrfToken
+    if (pixivCsrfToken) putInCache("pixivCsrfToken", data?.pixivCsrfToken)
 
     // 书源设置
     putInCacheObject("pixivSettings", data?.pixivSettings)
