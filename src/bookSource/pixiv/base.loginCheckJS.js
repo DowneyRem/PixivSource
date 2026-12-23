@@ -105,22 +105,6 @@ function publicFunc() {
         if (u.settings.DEBUG) java.log("🐞 调试模式：✅ 已开启")
     }
 
-    u.checkPixiv = () => {
-        let logs = []
-        let checkThings = ["pixivCsrfToken", "pixivCookie", "pixivUid"]
-        checkThings.forEach(item => {
-            let text = `${getFromCache(item)? "✅" : "❌"} ${item}`
-            // let text = `${getFromCache(item)? "✅" : "❌"} ${item}\n${getFromCache(item)}`
-            logs.push(text)
-            if (u.settings.DEBUG) java.log(text)
-        })
-        if (logs.join("").split("❌").length > 1) {
-            sleepToast("⚠️ 登录状态\n 当前登录信息不完整，请重新登录\n或使用【备份恢复】恢复登录状态")
-        } else {
-            java.log("✅ 登录信息完整")
-        }
-    }
-
     u.debugFunc = (func) => {
         if (util.settings.DEBUG === true) {
             func()
@@ -150,6 +134,28 @@ function publicFunc() {
         }
     }
 
+    u.checkLoginData = () => {
+        let logs = []
+        let checkThings = [
+            "pixivUid",
+            "pixivPhpSessionId",
+            "pixivCookie",
+            "pixivCsrfToken",
+        ]
+
+        checkThings.forEach(item => {
+            let text = `${getFromCache(item)? "✅" : "❌"} ${item}`
+            // let text = `${getFromCache(item)? "✅" : "❌"} ${item}\n${getFromCache(item)}`
+            logs.push(text)
+            if (u.settings.DEBUG) java.log(text)
+        })
+        if (logs.join("").split("❌").length > 1) {
+            sleepToast("⚠️ 登录状态\n 当前登录信息不完整，请重新登录\n或使用【备份恢复】恢复登录状态")
+        } else {
+            java.log("✅ 登录信息完整")
+        }
+    }
+
     // 将多个长篇小说解析为一本书
     u.combineNovels = function(novels) {
         if (!util.settings.COMBINE_NOVELS) return novels
@@ -173,7 +179,6 @@ function publicFunc() {
         novels = novels.filter(novel => !blockAuthorMap.has(String(novel.userId)))
         return novels
     }
-
 
     // 过滤收藏与追更
     u.novelFilter = function(novels) {
@@ -559,7 +564,7 @@ function publicFunc() {
         return res
     }
 
-    u.init(); u.logSource(); u.logEnvironment(); u.logSettings(); u.checkPixiv()
+    u.init(); u.logSource(); u.logEnvironment(); u.logSettings(); u.checkLoginData()
     util = u; java.put("util", objStringify(u))
 }
 
