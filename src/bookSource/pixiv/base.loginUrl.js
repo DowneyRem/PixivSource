@@ -7,7 +7,7 @@ function login() {
     let resp = java.startBrowserAwait(`https://accounts.pixiv.net/login,
     {"headers": {"User-Agent": ${getWebViewUA()}}}`, '登录账号', false)
 
-    if (resp.code() === 200 && isLogin()) {
+    if (checkLogin()) {
         sleepToast("️🅿️ 登录账号\n\n✅ 登录成功\n点击【🔙 退出账号】可切换账号")
 
         putInCache("pixivCookie", getCookie())
