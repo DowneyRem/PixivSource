@@ -188,6 +188,29 @@ function getCsrfToken() {
     }
 }
 
+// logout
+function removeCookie() {
+    const {java, cookie} = this
+    cookie.removeCookie('https://www.pixiv.net')
+    cookie.removeCookie('https://accounts.pixiv.net')
+    // cookie.removeCookie('https://accounts.google.com')
+    // cookie.removeCookie('https://api.weibo.com')
+}
+function removeCache() {
+    const {java, cache} = this
+    cache.delete("pixivUid")
+    cache.delete("pixivCookie")
+    cache.delete("pixivPhpSessionId")
+    cache.delete("pixivCsrfToken")
+    cache.delete("PixivHeaders")
+}
+function removeCacheList() {
+    const {java, cache} = this
+    let list = this.getFromCacheObject("likeNovels")
+    if (list) list.forEach(item => cache.delete(`collect${item}`))
+    cache.delete("likeNovels")
+    cache.delete("watchedSeries")
+}
 
 function getAjaxJson(url, requestUpdate) {
     const {java, cache} = this

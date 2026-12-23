@@ -39,34 +39,12 @@ function logout() {
 
     let location = resp.header("Location") || ""
     if (resp.statusCode() === 302 && location.includes("accounts.pixiv.net/logout")) {
-        java.ajax(location)
+        if (location) java.ajax(location)
         sleepToast(`🔙 退出账号\n\n✅ 退出成功\n登录请点击【登录账号】进行登录`)
         removeCookie(); removeCache(); removeCacheList()
     } else {
         sleepToast(`🔙 退出账号\n\n⚠️ 退出失败`)
     }
-}
-
-function removeCookie() {
-    cookie.removeCookie('https://www.pixiv.net')
-    cookie.removeCookie('https://accounts.pixiv.net')
-    // cookie.removeCookie('https://accounts.google.com')
-    // cookie.removeCookie('https://api.weibo.com')
-}
-
-function removeCache() {
-    cache.delete("pixivUid")
-    cache.delete("pixivCookie")
-    cache.delete("pixivPhpSessionId")
-    cache.delete("pixivCsrfToken")
-    cache.delete("PixivHeaders")
-}
-
-function removeCacheList() {
-    let list = getFromCacheObject("likeNovels")
-    if (list) list.forEach(item => cache.delete(`collect${item}`))
-    cache.delete("likeNovels")
-    cache.delete("watchedSeries")
 }
 
 function getNovelIdsFromSeries(seriesId) {
