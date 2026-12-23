@@ -139,14 +139,55 @@ function isFunctionString(str) {
     )
 }
 
-function isLogin() {
+// login
+function getCookie() {
     const {java, cache} = this
-    return !!this.getFromCache("pixivCsrfToken")
+    return String(java.getCookie("https://www.pixiv.net/", null) || "")
+}
+function getPhpSessionId() {
+    const PHPSESSID = /(?:^|;\s*|%3[Bb]\s*)PHPSESSID\s*(?:=|%3[Dd])\s*([^;\s]+)/i
+    let match = this.getCookie().match(PHPSESSID)
+    if (!match) return null
+    else return match[1].trim()
+}
+
+function isLogin() {
+    const MIN_SESSION_ID_LENGTH = 32
+    let phpSessionId = this.getPhpSessionId()
+    return String(phpSessionId).length > MIN_SESSION_ID_LENGTH
 }
 function checkLogin() {
     const {java, cache} = this
     return !JSON.stringify(java.ajax(urlSelfInfo())).error
 }
+
+function getPixivUid() {
+    const {java, cache} = this
+    if (this.isLogin()) {
+        let pixivUid = this.getPhpSessionId().split("_")[0]
+        java.log(`pixivUid: ${pixivUid}`)
+        this.putInCache("pixivUid", pixivUid)
+        return pixivUid
+    } else {
+        cache.delete("pixivUid")
+        return null
+    }
+}
+// 获取方法来自 Pixiv Previewer
+// https://github.com/Ocrosoft/PixivPreviewer
+function getCsrfToken() {
+    const {java, cache} = this
+    if (this.isLogin()) {
+        let html = java.ajax("https://www.pixiv.net/")
+        let pixivCsrfToken = html.match(/token\\":\\"([a-z0-9]{32})/)[1]
+        this.putInCache("pixivCsrfToken", pixivCsrfToken)
+        return pixivCsrfToken
+    } else {
+        cache.delete("pixivCsrfToken")
+        return null
+    }
+}
+
 
 function getAjaxJson(url, requestUpdate) {
     const {java, cache} = this

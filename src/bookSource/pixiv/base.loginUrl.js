@@ -1,5 +1,4 @@
 function login() {
-    // sleepToast("🅿️ 登录账号\n\n🔄 正在检测登陆状态\n请稍候", 1)
     if (isLogin()) {
         sleepToast("️🅿️ 登录账号\n\n✅ 已经登录过账号了\n点击【🔙 退出账号】可切换账号")
         return false
@@ -19,49 +18,6 @@ function login() {
         sleepToast("🅿️ 登录账号\n\n⚠️ 登录失败")
         return false
     }
-}
-
-function getCookie() {
-    return String(java.getCookie("https://www.pixiv.net/", null) || "")
-}
-
-function getPhpSessionId() {
-    const PHPSESSID = /(?:^|;\s*|%3[Bb]\s*)PHPSESSID\s*(?:=|%3[Dd])\s*([^;\s]+)/i
-    let match = getCookie().match(PHPSESSID)
-    if (!match) return null
-    else return match[1].trim()
-}
-
-function isLogin() {
-    const MIN_SESSION_ID_LENGTH = 32
-    let phpSessionId = getPhpSessionId()
-    return String(phpSessionId).length > MIN_SESSION_ID_LENGTH
-}
-
-function getPixivUid() {
-    if (isLogin()) {
-        let pixivUid = getPhpSessionId().split("_")[0]
-        java.log(`pixivUid: ${pixivUid}`)
-        putInCache("pixivUid", pixivUid)
-        return pixivUid
-    } else {
-        cache.delete("pixivUid")
-        return null
-    }
-}
-
-// 获取方法来自 Pixiv Previewer
-// https://github.com/Ocrosoft/PixivPreviewer
-function getCsrfToken() {
-   if (isLogin()) {
-       let html = java.ajax("https://www.pixiv.net/")
-       let pixivCsrfToken = html.match(/token\\":\\"([a-z0-9]{32})/)[1]
-       putInCache("pixivCsrfToken", pixivCsrfToken)
-       return pixivCsrfToken
-   } else {
-       cache.delete("pixivCsrfToken")
-       return null
-   }
 }
 
 function logout() {
