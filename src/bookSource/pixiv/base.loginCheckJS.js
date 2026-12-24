@@ -134,28 +134,6 @@ function publicFunc() {
         }
     }
 
-    u.checkLoginData = () => {
-        let logs = []
-        let checkThings = [
-            "pixivUid",
-            "pixivPhpSessionId",
-            "pixivCookie",
-            "pixivCsrfToken",
-        ]
-
-        checkThings.forEach(item => {
-            let text = `${getFromCache(item)? "✅" : "❌"} ${item}`
-            // let text = `${getFromCache(item)? "✅" : "❌"} ${item}\n${getFromCache(item)}`
-            logs.push(text)
-            if (u.settings.DEBUG) java.log(text)
-        })
-        if (logs.join("").split("❌").length > 1) {
-            sleepToast("⚠️ 登录状态\n 当前登录信息不完整，请重新登录\n或使用【备份恢复】恢复登录状态")
-        } else {
-            java.log("✅ 登录信息完整")
-        }
-    }
-
     // 将多个长篇小说解析为一本书
     u.combineNovels = function(novels) {
         if (!util.settings.COMBINE_NOVELS) return novels
@@ -564,7 +542,7 @@ function publicFunc() {
         return res
     }
 
-    u.init(); u.logSource(); u.logEnvironment(); u.logSettings(); u.checkLoginData()
+    u.init(); u.logSource(); u.logEnvironment(); u.logSettings()
     util = u; java.put("util", objStringify(u))
 }
 
@@ -613,6 +591,27 @@ function getHeaders() {
     return headers
 }
 
+function checkLoginData() {
+    let logs = []
+    let checkThings = [
+        "pixivUid",
+        "pixivPhpSessionId",
+        "pixivCookie",
+        "pixivCsrfToken",
+    ]
+    checkThings.forEach(item => {
+        let text = `${getFromCache(item)? "✅" : "❌"} ${item}`
+        // let text = `${getFromCache(item)? "✅" : "❌"} ${item}\n${getFromCache(item)}`
+        logs.push(text)
+        if (util.settings.DEBUG) java.log(text)
+    })
+    if (logs.join("").split("❌").length > 1) {
+        sleepToast("⚠️ 登录状态\n\n 当前登录信息不完整，请重新登录\n或使用【备份恢复】恢复登录状态")
+    } else {
+        java.log("✅ 登录信息完整")
+    }
+}
+
 function updateLoginData() {
     if (isLogin()) {
         let pixivCookie = getFromCache("pixivCookie")
@@ -634,5 +633,5 @@ function updateLoginData() {
 }
 
 publicFunc()
-getWebViewUA(); updateLoginData(); getHeaders()
+getWebViewUA(); updateLoginData(); checkLoginData(); getHeaders()
 java.getStrResponse(null, null)
