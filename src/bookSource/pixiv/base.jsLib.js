@@ -304,14 +304,14 @@ function urlSeriesNovels(seriesId, limit, offset) {
     return `https://www.pixiv.net/ajax/novel/series_content/${seriesId}?limit=${limit}&last_order=${offset}&order_by=asc&lang=zh`
 }
 
-function urlUserUrl(userID) {
-    return `https://www.pixiv.net/users/${userID}/novels`
+function urlUserUrl(userId) {
+    return `https://www.pixiv.net/users/${userId}/novels`
 }
-function urlUserDetailed(userID) {
-    return `https://www.pixiv.net/ajax/user/${userID}`
+function urlUserDetailed(userId) {
+    return `https://www.pixiv.net/ajax/user/${userId}`
 }
-function urlUserWorkLatest(userID) {
-    return `https://www.pixiv.net/ajax/user/${userID}/works/latest`
+function urlUserWorkLatest(userId) {
+    return `https://www.pixiv.net/ajax/user/${userId}/works/latest`
 }
 function urlUserAllWorks(userId) {
     return `https://www.pixiv.net/ajax/user/${userId}/profile/all?lang=zh`
