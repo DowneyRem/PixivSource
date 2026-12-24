@@ -320,19 +320,19 @@ function urlUserBookmarks(userId) {
     return `https://www.pixiv.net/ajax/user/${userId}/novels/bookmarks?tag=&offset={{(page-1)*30}}&limit=30&rest=show&lang=zh`
 }
 
-function urlSearchNovelFull(novelName, series, page) {
-    return `https://www.pixiv.net/ajax/search/novels/${encodeURI(novelName)}?word=${encodeURI(novelName)}&order=date_d&mode=all&p=${page}&s_mode=s_tag&gs=${Number(series)}&lang=zh`
+function urlSearchNovelFull(name, series, page) {
+    return `https://www.pixiv.net/ajax/search/novels/${encodeURI(name)}?word=${encodeURI(name)}&order=date_d&mode=all&p=${page}&s_mode=s_tag&gs=${Number(series)}&lang=zh`
 }
-function urlSearchNovel(novelName, page) {
-    return urlSearchNovelFull(novelName, false, page)
+function urlSearchNovel(name, page) {
+    return urlSearchNovelFull(name, false, page)
 }
-function urlSearchSeries(novelName, page) {
-    return urlSearchNovelFull(novelName, true, page)
+function urlSearchSeries(name, page) {
+    return urlSearchNovelFull(name, true, page)
 }
-function urlSearchUser(userName, page, full) {
+function urlSearchUser(name, page, full) {
     if (!page) page = 1
     const fullUrl = full ? "s_usr_full": "s_usr"
-    return `https://www.pixiv.net/ajax/search/users?nick=${userName}&s_mode=${fullUrl}&i=1&p=${page}&lang=zh`
+    return `https://www.pixiv.net/ajax/search/users?nick=${name}&s_mode=${fullUrl}&i=1&p=${page}&lang=zh`
 }
 
 function urlFurryAuthors() {
