@@ -17,8 +17,18 @@ function handlerFactory() {
     if (baseUrl.includes("github")) {
         return () => {startBrowser(baseUrl, ""); return []}
     }
-    if (!isLogin()) {
+    if (baseUrl.includes("https://pixivsource.pages.dev")) {
+        return () => {startBrowser(baseUrl, ""); return []}
+    }
+    if (!isLogin() && !util.settings.DEBUG) {
         return handlerNoLogin()
+    }
+
+    if (baseUrl.includes("/bookmark")) {
+        return handlerBookMarks()
+    }
+    if (baseUrl.includes("/top")) {
+        return handlerRecommend()
     }
     if (baseUrl.includes("/follow_latest")) {
         return handlerFollowLatest()
@@ -26,14 +36,8 @@ function handlerFactory() {
     if (baseUrl.includes("/watch_list")) {
         return handlerWatchList()
     }
-    if (baseUrl.includes("/top")) {
-        return handlerRecommend()
-    }
     if (baseUrl.includes("/discovery")) {
         return handlerDiscovery()
-    }
-    if (baseUrl.includes("/bookmark")) {
-        return handlerBookMarks()
     }
     if (baseUrl.includes("/new")) {
         return handlerDiscovery()
@@ -59,7 +63,7 @@ function handlerFactory() {
 function handlerNoLogin() {
     return () => {
         sleepToast("⚠️ 当前未登录账号\n\n请登录 Pixiv 账号", 1.5)
-        util.removeCookie(); util.login()
+        removeCookie(); util.login()
         sleepToast("登录成功后，请重新进入发现", 2)
         return []
     }
