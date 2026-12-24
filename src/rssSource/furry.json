@@ -57,12 +57,5 @@
         "sourceIcon":"https://images.furrycons.cn/logo_800x800.png",
         "sourceGroup": "🐲 Furry",
         "loginUrl": "https://github.com/FurryConsChina/website"
-    },
-    {
-        "customOrder": 8,
-        "sourceName":"兽聚汇总",
-        "sourceUrl":"https://www.furryfusion.net",
-        "sourceIcon":"https://www.furryfusion.net/images/LOGO.png",
-        "sourceGroup": "🐲 Furry"
     }
 ]
