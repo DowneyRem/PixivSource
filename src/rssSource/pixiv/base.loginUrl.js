@@ -118,6 +118,20 @@ function removeCacheList() {
     cache.delete("watchedSeries")
 }
 
+function putInCache(name, object, saveSeconds) {
+    const {java, cache} = this
+    if (saveSeconds === undefined) saveSeconds = 0
+    if (object) {
+        cache.put(name, object, saveSeconds)
+    }
+}
+function getFromCache(name) {
+    const {java, cache} = this
+    let object = cache.get(name)
+    if (object === undefined) return null  // 兼容源阅
+    return object
+}
+
 function putInCacheObject(objectName, object, saveSeconds) {
     if (object === undefined) object = null
     if (saveSeconds === undefined) saveSeconds = 0

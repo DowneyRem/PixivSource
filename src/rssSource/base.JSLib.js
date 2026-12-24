@@ -18,7 +18,10 @@ function sleepToast(text, second) {
 
 function startBrowser(url, title) {
     const {java} = this
-    let msg = "", headers = `{"headers": {"User-Agent":"${this.getWebViewUA()}"}}`
+    let msg = ""
+    let headers = {}
+    headers["User-Agent"] = this.getWebViewUA()
+
     if (url.includes("pixiv.net")) {
         msg += "\n\n即将打开 Pixiv\n请确认已开启代理/梯子/VPN等"
     } else if (url.includes("github")) {
@@ -27,7 +30,7 @@ function startBrowser(url, title) {
         msg += "\n\n即将打开 Telegram\n请确认已开启代理/梯子/VPN等"
     }
     if (msg) this.sleepToast(msg)
-    java.startBrowser(`${url}, ${headers}`, title)
+    java.startBrowser(`${url}, ${JSON.stringify({headers: headers})}`, title)
 }
 
 function startPixivSettings() {
