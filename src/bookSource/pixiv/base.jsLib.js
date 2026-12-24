@@ -49,12 +49,6 @@ function getFromCache(name) {
     return object
 }
 
-function normalizeUrl(url) {
-    if (!url.startsWith("https://210.140")) return url
-    return url.replace("210.140.139.155", "www.pixiv.net")
-        .replace("210.140.139.133", "i.pximg.net")
-        .split(",")[0]
-}
 function putInCacheObject(objectName, object, saveSeconds) {
     const {java, cache} = this
     if (object === undefined) object = null
@@ -62,14 +56,14 @@ function putInCacheObject(objectName, object, saveSeconds) {
     if (objectName === "pixivSettings") {
         this._settings = object
     }
-    cache.put(this.normalizeUrl(objectName), JSON.stringify(object), saveSeconds)
+    cache.put(objectName, JSON.stringify(object), saveSeconds)
 }
 function getFromCacheObject(objectName) {
     const {java, cache} = this
     if (objectName === "pixivSettings" && this._settings) {
         return this._settings
     }
-    let object = cache.get(this.normalizeUrl(objectName))
+    let object = cache.get(objectName)
     if (object === undefined) return null  // 兼容源阅，避免 parse 报错
     return JSON.parse(object)
 }
