@@ -592,23 +592,27 @@ function getHeaders() {
 }
 
 function checkLoginData() {
-    let logs = []
-    let checkThings = [
+    let items = [
         "pixivUid",
         "pixivPhpSessionId",
         "pixivCookie",
         "pixivCsrfToken",
     ]
-    checkThings.forEach(item => {
-        let text = `${getFromCache(item)? "✅" : "❌"} ${item}`
-        // let text = `${getFromCache(item)? "✅" : "❌"} ${item}\n${getFromCache(item)}`
-        logs.push(text)
+
+    let missing = false
+    for (let item of items) {
+        let  value = getFromCache(item)
+        if (!value) missing = true
+
+        let text = `${value ? "✅" : "❌"} ${item}`
+        // if (util.settings.DEBUG) text += `\n${value}`
         if (util.settings.DEBUG) java.log(text)
-    })
-    if (logs.join("").split("❌").length > 1) {
-        sleepToast("⚠️ 登录状态\n\n 当前登录信息不完整，请重新登录\n或使用【备份恢复】恢复登录状态")
+    }
+
+    if (missing) {
+        sleepToast("⚠️ 登录状态\n\n 当前登录信息不完整，请重新登录\n或使用【备份恢复】恢复登录状态");
     } else {
-        java.log("✅ 登录信息完整")
+        java.log("✅ 登录信息完整");
     }
 }
 
