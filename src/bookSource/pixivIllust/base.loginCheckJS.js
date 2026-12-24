@@ -105,22 +105,6 @@ function publicFunc() {
         if (u.settings.DEBUG) java.log("🐞 调试模式：✅ 已开启")
     }
 
-    u.checkPixiv = () => {
-        let logs = []
-        let checkThings = ["pixivCsrfToken", "pixivCookie", "pixivUid"]
-        checkThings.forEach(item => {
-            let text = `${getFromCache(item)? "✅" : "❌"} ${item}`
-            // let text = `${getFromCache(item)? "✅" : "❌"} ${item}\n${getFromCache(item)}`
-            logs.push(text)
-            if (u.settings.DEBUG) java.log(text)
-        })
-        if (logs.join("").split("❌").length > 1) {
-            sleepToast("⚠️ 登录状态\n 当前登录信息不完整，请重新登录\n或使用【备份恢复】恢复登录状态")
-        } else {
-            java.log("✅ 登录信息完整")
-        }
-    }
-
     u.debugFunc = (func) => {
         if (util.settings.DEBUG === true) {
             func()
@@ -136,55 +120,18 @@ function publicFunc() {
     u.login = function() {
         let resp = java.startBrowserAwait(`https://accounts.pixiv.net/login,
     {"headers": {"User-Agent": ${getWebViewUA()}}}`, '登录账号', false)
-        if (resp.code() === 200) {
-            this.getCsrfToken(); this.getCookie()
+
+        if (checkLogin()) {
+            sleepToast("️🅿️ 登录账号\n\n✅ 登录成功\n点击【🔙 退出账号】可切换账号")
+
+            putInCache("pixivCookie", getCookie())
+            putInCache("pixivPhpSessionId", getPhpSessionId())
+            getPixivUid(); getCsrfToken()
+            return true
         } else {
-            java.log(resp.code()); sleepToast("⚠️ 登录失败")
+            sleepToast("🅿️ 登录账号\n\n⚠️ 登录失败")
+            return false
         }
-    }
-
-    u.logout = function() {
-        this.removeCookie()
-        java.startBrowser("https://www.pixiv.net/logout.php", "退出账号")
-        this.removeCookie()
-        sleepToast(`✅ 已退出当前账号\n\n退出后请点击右上角的 ✔️ 退出\n\n登录请点击【登录账号】进行登录`)
-    }
-
-    u.getCookie = function() {
-        let pixivCookie = String(java.getCookie("https://www.pixiv.net/", null))
-        if (isLogin()) putInCache("pixivCookie", pixivCookie, 60*60)  // 缓存1h
-    }
-
-    u.removeCookie = function() {
-        cookie.removeCookie('https://www.pixiv.net')
-        cookie.removeCookie('https://accounts.pixiv.net')
-        cookie.removeCookie('https://accounts.google.com')
-        cookie.removeCookie('https://api.weibo.com')
-        cache.delete("pixivUid")
-        cache.delete("pixivCookie")
-        cache.delete("pixivCsrfToken")
-        cache.delete("pixivHeaders")
-    }
-
-    // 获取 Csrf Token，以便进行收藏等请求
-    // 获取方法来自脚本 Pixiv Previewer
-    // https://github.com/Ocrosoft/PixivPreviewer
-    // https://greasyfork.org/zh-CN/scripts/30766-pixiv-previewer/code
-    u.getCsrfToken = function() {
-        let pixivCsrfToken = getFromCache("pixivCsrfToken")
-        if (!pixivCsrfToken) {
-            let html = java.ajax("https://www.pixiv.net/")
-            try {
-                pixivCsrfToken = html.match(/token\\":\\"([a-z0-9]{32})/)[1]
-                putInCache("pixivCsrfToken", pixivCsrfToken)  // 与登录设备有关，无法存储 nul
-            } catch (e) {
-                pixivCsrfToken = null
-                cache.delete("pixivCsrfToken")  // 与登录设备有关，无法存储 nul
-                // sleepToast("⚠️ 未登录账号(pixivCsrfToken)")
-            }
-            java.log(`pixivCsrfToken:\n${pixivCsrfToken}`)
-        }
-        return pixivCsrfToken
     }
 
     u.handIllusts = function (illusts) {
@@ -288,21 +235,8 @@ function publicFunc() {
         return res.body
     }
 
-    u.init(); u.logSource(); u.logEnvironment(); u.logSettings(); u.checkPixiv()
+    u.init(); u.logSource(); u.logEnvironment(); u.logSettings()
     util = u; java.put("util", objStringify(u))
-}
-
-// 获取请求的user id方便其他ajax请求构造
-function getPixivUid() {
-    // cache.delete("pixivUid")
-    let pixivUid = getFromCache("pixivUid")
-    let pixivCookie = getFromCache("pixivCookie")
-    if (!pixivUid && pixivCookie) {
-        pixivUid = pixivCookie.match(new RegExp(/PHPSESSID=(\d+)/))[1]
-        java.log(`pixivUid: ${pixivUid}`)
-        putInCache("pixivUid", pixivUid)
-    }
-    return pixivUid
 }
 
 function getHeaders() {
@@ -328,8 +262,50 @@ function getHeaders() {
     return headers
 }
 
-publicFunc()
-if (result.code() === 200) {
-    getWebViewUA(); util.getCsrfToken(); util.getCookie(); getPixivUid(); getHeaders()
+function checkLoginData() {
+    let items = [
+        "pixivUid",
+        "pixivPhpSessionId",
+        "pixivCookie",
+        "pixivCsrfToken",
+    ]
+
+    let missing = false
+    for (let item of items) {
+        let  value = getFromCache(item)
+        if (!value) missing = true
+
+        let text = `${value ? "✅" : "❌"} ${item}`
+        // if (util.settings.DEBUG) text += `\n${value}`
+        if (util.settings.DEBUG) java.log(text)
+    }
+
+    if (missing) {
+        sleepToast("⚠️ 登录状态\n\n 当前登录信息不完整，请重新登录\n或使用【备份恢复】恢复登录状态");
+    } else {
+        java.log("✅ 登录信息完整");
+    }
 }
+
+function updateLoginData() {
+    if (!isLogin()) return
+
+    let items = [
+        { key: "pixivCookie",       getter: getCookie,       ttl: 60 * 60 },
+        { key: "pixivPhpSessionId", getter: getPhpSessionId, ttl: 0 },
+        { key: "pixivUid",          getter: getPixivUid,     ttl: 0 },
+        { key: "pixivCsrfToken",    getter: getCsrfToken,    ttl: 0 },
+    ]
+    for (let { key, getter, ttl } of items) {
+        let value = getFromCache(key)
+        if (!value) {
+            value = getter.call(this)
+            putInCache(key, value, ttl)
+            java.log(`🆙 ${key}`)
+        }
+    }
+}
+
+publicFunc()
+getWebViewUA(); updateLoginData(); checkLoginData(); getHeaders()
 java.getStrResponse(null, null)
