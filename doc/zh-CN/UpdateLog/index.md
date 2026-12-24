@@ -74,6 +74,34 @@ const pagePath = computed(() => page.value.relativePath.replace(/\.md$/, ""));
 ## 📆 2026下半年 {#2026H2}
 
 
+### 📚 更新 295 {#295}
+- 🅿️ Pixiv 书源、备用、漫画、订阅：
+  - ✅ 登录检测
+    - isLogin：使用 PHPSESSID 本地判断登录状态
+    - checkLogin：在线判断登录状态
+    - checkLoginData：检测登录凭证是否完整
+    - updateLoginData：补全缺失的登录凭证
+    - 不再检测【过度访问】
+  - 🅿️ 登录账号
+    - 登录时，在线判断登录是否成功
+    - 登录成功后，更新登录凭证缓存
+  - 🔙 退出账号
+    - 未登录时，清理登录凭证缓存
+    - 同步 Pixiv 官方改动
+      - 使用 POST 请求退出登录，退出成功后清理登录凭证
+- 🅿️ Pixiv 书源、备用、漫画：
+  - 💾 备份恢复
+    - ⚠️ **备份数据含有登录凭证，请勿分享**
+    - 仅在登录状态下，导出登录凭证
+    - 备份恢复 PHPSESSID
+  - 📈 JSLib 优化代码
+    - 移动 登录相关代码减少重复
+    - 删除 normalizeUrl 等直连辅助代码
+    - 优化 isJsonString
+- 🐺 BTSRK 订阅：
+  - 删除 兽聚汇总
+
+
 ### 📚 更新 294 {#294}
 - 🅿️ Pixiv 书源、备用：
   - ⚙️ 优化设置：

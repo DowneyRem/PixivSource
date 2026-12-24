@@ -110,11 +110,10 @@
 
 <tr>
   <td> 6️⃣ <a href="https://furrygames.top/zh-cn/list.html">兽人控游戏索引</a></td>
-  <td  rowspan="4">✅ 快速访问<br>🐺 兽人网站</td>
+  <td  rowspan="3">✅ 快速访问<br>🐺 兽人网站</td>
 </tr>
 <tr><td> 7️⃣ <a href="https://kemono.games/zh-Hans">兽人控游戏库</a></td></tr>
 <tr><td> 8️⃣ <a href="https://www.furryeventchina.com">兽展日历</a></td></tr>
-<tr><td> 9️⃣ <a href="https://www.furryfusion.net">兽聚汇总</a></td></tr>
 </table>
 </details>
 
