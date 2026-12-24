@@ -617,22 +617,21 @@ function checkLoginData() {
 }
 
 function updateLoginData() {
-    if (isLogin()) {
-        let pixivCookie = getFromCache("pixivCookie")
-        if (!pixivCookie) pixivCookie = getCookie()
-        putInCache("pixivCookie", pixivCookie, 60*60)
+    if (!isLogin()) return
 
-        let pixivPhpSessionId = getFromCache("pixivPhpSessionId")
-        if (!pixivPhpSessionId) pixivPhpSessionId = getPhpSessionId()
-        putInCache("pixivPhpSessionId", pixivPhpSessionId)
-
-        let pixivUid = getFromCache("pixivUid")
-        if (!pixivUid) pixivUid = getPixivUid()
-        putInCache("pixivUid", pixivUid)
-
-        let pixivCsrfToken = getFromCache("pixivCsrfToken")
-        if (!pixivCsrfToken) pixivCsrfToken = getCsrfToken()
-        putInCache("pixivCsrfToken", pixivCsrfToken)
+    let items = [
+        { key: "pixivCookie",       getter: getCookie,       ttl: 60 * 60 },
+        { key: "pixivPhpSessionId", getter: getPhpSessionId, ttl: 0 },
+        { key: "pixivUid",          getter: getPixivUid,     ttl: 0 },
+        { key: "pixivCsrfToken",    getter: getCsrfToken,    ttl: 0 },
+    ]
+    for (let { key, getter, ttl } of items) {
+        let value = getFromCache(key)
+        if (!value) {
+            value = getter.call(this)
+            putInCache(key, value, ttl)
+            java.log(`🆙 ${key}`)
+        }
     }
 }
 
