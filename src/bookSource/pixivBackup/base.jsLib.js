@@ -49,12 +49,6 @@ function getFromCache(name) {
     return object
 }
 
-function normalizeUrl(url) {
-    if (!url.startsWith("https://210.140")) return url
-    return url.replace("210.140.139.155", "www.pixiv.net")
-        .replace("210.140.139.133", "i.pximg.net")
-        .split(",")[0]
-}
 function putInCacheObject(objectName, object, saveSeconds) {
     const {java, cache} = this
     if (object === undefined) object = null
@@ -62,14 +56,14 @@ function putInCacheObject(objectName, object, saveSeconds) {
     // if (objectName === "pixivSettings") {
     //     this._settings = object
     // }
-    cache.put(this.normalizeUrl(objectName), JSON.stringify(object), saveSeconds)
+    cache.put(objectName, JSON.stringify(object), saveSeconds)
 }
 function getFromCacheObject(objectName) {
     const {java, cache} = this
     // if (objectName === "pixivSettings" && this._settings) {
     //     return this._settings
     // }
-    let object = cache.get(this.normalizeUrl(objectName))
+    let object = cache.get(objectName)
     if (object === undefined) return null  // 兼容源阅，避免 parse 报错
     return JSON.parse(object)
 }
@@ -121,6 +115,9 @@ function isHtmlString(str) {
     return str.startsWith("<!DOCTYPE html>") || str.startsWith("<!doctype html>")
 }
 function isJsonString(str) {
+    if (typeof str !== "string") return false
+    str = str.trim()
+    if (!str.startsWith("{") && !str.startsWith("[")) return false
     try {
         let result = JSON.parse(str)
         return typeof result === "object" && result !== null
@@ -135,13 +132,77 @@ function isFunctionString(str) {
     )
 }
 
-function isLogin() {
+// login
+function getCookie() {
     const {java, cache} = this
-    return !!this.getFromCache("pixivCsrfToken")
+    return String(java.getCookie("https://www.pixiv.net/", null) || "")
+}
+function getPhpSessionId() {
+    const PHPSESSID = /(?:^|;\s*|%3[Bb]\s*)PHPSESSID\s*(?:=|%3[Dd])\s*([^;\s]+)/i
+    let match = this.getCookie().match(PHPSESSID)
+    if (!match) return null
+    else return match[1].trim()
+}
+
+function isLogin() {
+    const MIN_SESSION_ID_LENGTH = 32
+    let phpSessionId = this.getPhpSessionId()
+    return String(phpSessionId).length > MIN_SESSION_ID_LENGTH
 }
 function checkLogin() {
     const {java, cache} = this
     return !JSON.stringify(java.ajax(urlSelfInfo())).error
+}
+
+function getPixivUid() {
+    const {java, cache} = this
+    if (this.isLogin()) {
+        let pixivUid = this.getPhpSessionId().split("_")[0]
+        java.log(`pixivUid: ${pixivUid}`)
+        this.putInCache("pixivUid", pixivUid)
+        return pixivUid
+    } else {
+        cache.delete("pixivUid")
+        return null
+    }
+}
+// 获取方法来自 Pixiv Previewer
+// https://github.com/Ocrosoft/PixivPreviewer
+function getCsrfToken() {
+    const {java, cache} = this
+    if (this.isLogin()) {
+        let html = java.ajax("https://www.pixiv.net/")
+        let pixivCsrfToken = html.match(/token\\":\\"([a-z0-9]{32})/)[1]
+        this.putInCache("pixivCsrfToken", pixivCsrfToken)
+        return pixivCsrfToken
+    } else {
+        cache.delete("pixivCsrfToken")
+        return null
+    }
+}
+
+// logout
+function removeCookie() {
+    const {java, cookie} = this
+    cookie.removeCookie('https://www.pixiv.net')
+    cookie.removeCookie('https://accounts.pixiv.net')
+    // cookie.removeCookie('https://accounts.google.com')
+    // cookie.removeCookie('https://api.weibo.com')
+}
+function removeCache() {
+    const {java, cache} = this
+    cache.delete("pixivUid")
+    cache.delete("pixivCookie")
+    cache.delete("pixivPhpSessionId")
+    cache.delete("pixivCsrfToken")
+    cache.delete("PixivHeaders")
+}
+function removeCacheList() {
+    const {java, cache} = this
+    let list = this.getFromCacheObject("likeNovels")
+    if (list) list.forEach(item => cache.delete(`collect${item}`))
+    cache.delete("likeNovels")
+    cache.delete("watchedSeries")
 }
 
 function getAjaxJson(url, requestUpdate) {
@@ -243,14 +304,14 @@ function urlSeriesNovels(seriesId, limit, offset) {
     return `https://www.pixiv.net/ajax/novel/series_content/${seriesId}?limit=${limit}&last_order=${offset}&order_by=asc&lang=zh`
 }
 
-function urlUserUrl(userID) {
-    return `https://www.pixiv.net/users/${userID}/novels`
+function urlUserUrl(userId) {
+    return `https://www.pixiv.net/users/${userId}/novels`
 }
-function urlUserDetailed(userID) {
-    return `https://www.pixiv.net/ajax/user/${userID}`
+function urlUserDetailed(userId) {
+    return `https://www.pixiv.net/ajax/user/${userId}`
 }
-function urlUserWorkLatest(userID) {
-    return `https://www.pixiv.net/ajax/user/${userID}/works/latest`
+function urlUserWorkLatest(userId) {
+    return `https://www.pixiv.net/ajax/user/${userId}/works/latest`
 }
 function urlUserAllWorks(userId) {
     return `https://www.pixiv.net/ajax/user/${userId}/profile/all?lang=zh`
@@ -259,19 +320,19 @@ function urlUserBookmarks(userId) {
     return `https://www.pixiv.net/ajax/user/${userId}/novels/bookmarks?tag=&offset={{(page-1)*30}}&limit=30&rest=show&lang=zh`
 }
 
-function urlSearchNovelFull(novelName, series, page) {
-    return `https://www.pixiv.net/ajax/search/novels/${encodeURI(novelName)}?word=${encodeURI(novelName)}&order=date_d&mode=all&p=${page}&s_mode=s_tag&gs=${Number(series)}&lang=zh`
+function urlSearchNovelFull(name, series, page) {
+    return `https://www.pixiv.net/ajax/search/novels/${encodeURI(name)}?word=${encodeURI(name)}&order=date_d&mode=all&p=${page}&s_mode=s_tag&gs=${Number(series)}&lang=zh`
 }
-function urlSearchNovel(novelName, page) {
-    return urlSearchNovelFull(novelName, false, page)
+function urlSearchNovel(name, page) {
+    return urlSearchNovelFull(name, false, page)
 }
-function urlSearchSeries(novelName, page) {
-    return urlSearchNovelFull(novelName, true, page)
+function urlSearchSeries(name, page) {
+    return urlSearchNovelFull(name, true, page)
 }
-function urlSearchUser(userName, page, full) {
+function urlSearchUser(name, page, full) {
     if (!page) page = 1
     const fullUrl = full ? "s_usr_full": "s_usr"
-    return `https://www.pixiv.net/ajax/search/users?nick=${userName}&s_mode=${fullUrl}&i=1&p=${page}&lang=zh`
+    return `https://www.pixiv.net/ajax/search/users?nick=${name}&s_mode=${fullUrl}&i=1&p=${page}&lang=zh`
 }
 
 function urlFurryAuthors() {

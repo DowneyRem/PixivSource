@@ -1,71 +1,50 @@
 function login() {
+    if (isLogin()) {
+        sleepToast("️🅿️ 登录账号\n\n✅ 已经登录过账号了\n点击【🔙 退出账号】可切换账号")
+        return false
+    }
+
     let resp = java.startBrowserAwait(`https://accounts.pixiv.net/login,
     {"headers": {"User-Agent": ${getWebViewUA()}}}`, '登录账号', false)
-    if (resp.code() === 200) {
-        getCsrfToken(); getCookie()
+
+    if (checkLogin()) {
+        sleepToast("️🅿️ 登录账号\n\n✅ 登录成功\n点击【🔙 退出账号】可切换账号")
+
+        putInCache("pixivCookie", getCookie())
+        putInCache("pixivPhpSessionId", getPhpSessionId())
+        getPixivUid(); getCsrfToken()
         return true
     } else {
-        java.log(resp.code()); sleepToast("🅿️ 登录账号\n\n⚠️ 登录失败")
+        sleepToast("🅿️ 登录账号\n\n⚠️ 登录失败")
         return false
     }
 }
 
 function logout() {
-    removeCookie()
-    java.startBrowser("https://www.pixiv.net/logout.php", "退出账号")
-    removeCookie(); removeLikeDataCache()
-    sleepToast(`✅ 已退出当前账号\n\n退出后请点击右上角的 ✔️ 退出\n\n登录请点击【登录账号】进行登录`)
-}
-
-function removeCookie() {
-    cookie.removeCookie('https://www.pixiv.net')
-    cookie.removeCookie('https://accounts.pixiv.net')
-    cookie.removeCookie('https://accounts.google.com')
-    cookie.removeCookie('https://api.weibo.com')
-    cache.delete("pixivUid")
-    cache.delete("pixivCookie")
-    cache.delete("pixivCsrfToken")
-    cache.delete("PixivHeaders")
-}
-
-function removeCacheList(listName) {
-    let list = getFromCacheObject(listName)
-    if (list) list.forEach(item => cache.delete(`collect${item}`))
-    cache.delete(listName)
-}
-
-function removeLikeDataCache() {
-    // 删除 likeNovels 与 watchedSeries
-    removeCacheList("likeNovels")
-    removeCacheList("watchedSeries")
-}
-
-function getCookie() {
-    let pixivCookie = String(java.getCookie("https://www.pixiv.net/", null))
-    if (!isLogin()) return ""
-    putInCache("pixivCookie", pixivCookie, 60*60)
-    return pixivCookie
-}
-
-// 获取 Csrf Token，以便进行收藏等请求
-// 获取方法来自脚本 Pixiv Previewer
-// https://github.com/Ocrosoft/PixivPreviewer
-// https://greasyfork.org/zh-CN/scripts/30766-pixiv-previewer/code
-function getCsrfToken() {
-    let pixivCsrfToken = getFromCache("pixivCsrfToken")
-    if (!pixivCsrfToken) {
-        let html = java.ajax("https://www.pixiv.net/")
-        try {
-            pixivCsrfToken = html.match(/token\\":\\"([a-z0-9]{32})/)[1]
-            putInCache("pixivCsrfToken", pixivCsrfToken)  // 与登录设备有关，无法存储 nul
-        } catch (e) {
-            pixivCsrfToken = null
-            cache.delete("pixivCsrfToken")  // 与登录设备有关，无法存储 nul
-            // sleepToast("⚠️ 未登录账号(pixivCsrfToken)")
-        }
-        java.log(`pixivCsrfToken:\n${pixivCsrfToken}`)
+    if (!isLogin()) {
+        removeCookie(); removeCache(); removeCacheList()
+        return sleepToast(`🔙 退出账号\n\n⚠️ 当前未登录账号\n✅ 已经清理登录信息缓存\n登录请点击【登录账号】进行登录`)
     }
-    return pixivCsrfToken
+
+    let pixivCsrfToken = getFromCache("pixivCsrfToken")
+    if (!pixivCsrfToken) pixivCsrfToken = getCsrfToken()
+    let headers = Object.assign({}, getFromCacheObject("pixivHeaders"))
+    headers["content-type"] = "application/x-www-form-urlencoded; charset=utf-8"
+
+    let resp = java.post(
+        "https://www.pixiv.net/logout.php?return_to=%2F",
+        `tt=${pixivCsrfToken}`,
+        headers
+    )
+
+    let location = resp.header("Location") || ""
+    if (resp.statusCode() === 302 && location.includes("accounts.pixiv.net/logout")) {
+        if (location) java.ajax(location)
+        sleepToast(`🔙 退出账号\n\n✅ 退出成功\n登录请点击【登录账号】进行登录`)
+        removeCookie(); removeCache(); removeCacheList()
+    } else {
+        sleepToast(`🔙 退出账号\n\n⚠️ 退出失败`)
+    }
 }
 
 function getNovelIdsFromSeries(seriesId) {
@@ -1227,26 +1206,35 @@ function backupRestore() {
         try {
             java.copyText(data)
             try { java.upLoginData({"书源设置": data}) } catch (e) {}
-            sleepToast("\n💾 备份数据\n\n✅ 已导出书源数据 到剪贴板")
+            sleepToast("💾 备份数据\n\n✅ 已导出书源数据 到剪贴板\n⚠️ 备份数据含有登录信息，请勿分享", 2)
+            sleepToast("💾 备份数据\n\n✅ 已导出书源数据 到剪贴板\n⚠️ 备份数据含有登录信息，请勿分享", 2)
         } catch(e) {
-            sleepToast("\n💾 备份数据\n\n⚠️ 书源导出数据失败")
+            sleepToast("💾 备份数据\n\n⚠️ 书源导出数据失败")
         }
     }
 
     else if (isJsonString(variable)) {
         restoreData(JSON.parse(variable))
-        sleepToast("\n💾 恢复数据\n\n✅ 已导入书源数据")
+        sleepToast("💾 恢复数据\n\n✅ 已导入书源数据")
         try { java.upLoginData({"书源设置": ""})} catch(e) {}
     } else {
-        sleepToast("\n💾 恢复数据\n\n⚠️ 输入数据出错，请检查数据格式（JSON）")
+        sleepToast("💾 恢复数据\n\n⚠️ 输入数据出错，请检查数据格式（JSON）")
     }
 }
 
 function backupData() {
     let data = {}
-    data.pixivUid = getFromCache("pixivUid")
-    data.pixivCookie = getCookie()
-    data.pixivCsrfToken = getCsrfToken()
+    if (isLogin()) {
+        data.pixivUid = getPixivUid() || ""
+        data.pixivPhpSessionId = getPhpSessionId() || ""
+        data.pixivCsrfToken = getCsrfToken() || ""
+        data.pixivCookie = getCookie() || ""
+    } else {
+        data.pixivUid = ""
+        data.pixivPhpSessionId = ""
+        data.pixivCsrfToken = ""
+        data.pixivCookie = ""
+    }
 
     // 书源设置
     data.pixivSettings = getFromCacheObject("pixivSettings")
@@ -1264,16 +1252,20 @@ function restoreData(data) {
     let pixivCookie = stripCfCookies(data?.pixivCookie)
     if (pixivCookie) {
         removeCookie()
-        putInCache("pixivUid", data?.pixivUid)
-        putInCache("pixivCookie", pixivCookie, 60*60)
-        putInCache("pixivCsrfToken", data?.pixivCsrfToken)
+        putInCache("pixivCookie", pixivCookie, 60 * 60)
+
         cookie.setCookie("https://www.pixiv.net", pixivCookie)
         cookie.setCookie("https://accounts.pixiv.net", pixivCookie)
-        try {
-            cookie.setWebCookie("https://www.pixiv.net", pixivCookie)
-            cookie.setWebCookie("https://accounts.pixiv.net", pixivCookie)
-        } catch (e) {}
+        try { cookie.setWebCookie("https://www.pixiv.net", pixivCookie) } catch (e) {}
+        try { cookie.setWebCookie("https://accounts.pixiv.net", pixivCookie) } catch (e) {}
     }
+
+    let pixivPhpSessionId = data.pixivPhpSessionId
+    if (pixivPhpSessionId) putInCache("pixivPhpSessionId", pixivPhpSessionId)
+    let pixivUid = data?.pixivUid
+    if (pixivUid) putInCache("pixivUid", data?.pixivUid)
+    let pixivCsrfToken = data?.pixivCsrfToken
+    if (pixivCsrfToken) putInCache("pixivCsrfToken", data?.pixivCsrfToken)
 
     // 书源设置
     putInCacheObject("pixivSettings", data?.pixivSettings)
