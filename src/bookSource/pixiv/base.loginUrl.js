@@ -1206,18 +1206,19 @@ function backupRestore() {
         try {
             java.copyText(data)
             try { java.upLoginData({"书源设置": data}) } catch (e) {}
-            sleepToast("\n💾 备份数据\n\n✅ 已导出书源数据 到剪贴板")
+            sleepToast("💾 备份数据\n\n✅ 已导出书源数据 到剪贴板\n⚠️ 备份数据含有登录信息，请勿分享", 2)
+            sleepToast("💾 备份数据\n\n✅ 已导出书源数据 到剪贴板\n⚠️ 备份数据含有登录信息，请勿分享", 2)
         } catch(e) {
-            sleepToast("\n💾 备份数据\n\n⚠️ 书源导出数据失败")
+            sleepToast("💾 备份数据\n\n⚠️ 书源导出数据失败")
         }
     }
 
     else if (isJsonString(variable)) {
         restoreData(JSON.parse(variable))
-        sleepToast("\n💾 恢复数据\n\n✅ 已导入书源数据")
+        sleepToast("💾 恢复数据\n\n✅ 已导入书源数据")
         try { java.upLoginData({"书源设置": ""})} catch(e) {}
     } else {
-        sleepToast("\n💾 恢复数据\n\n⚠️ 输入数据出错，请检查数据格式（JSON）")
+        sleepToast("💾 恢复数据\n\n⚠️ 输入数据出错，请检查数据格式（JSON）")
     }
 }
 
