@@ -69,22 +69,54 @@ function getCsrfToken() {
 
 
 function logout() {
-    removeCookie()
-    java.startBrowser("https://www.pixiv.net/logout.php", "退出账号")
-    removeCookie()
-    sleepToast(`✅ 已退出当前账号\n\n退出后请点击右上角的 ✔️ 退出\n\n登录请点击【登录账号】进行登录`)
+    if (!isLogin()) {
+        removeCookie(); removeCache(); removeCacheList()
+        return sleepToast(`🔙 退出账号\n\n⚠️ 当前未登录账号\n✅ 已经清理登录信息缓存\n登录请点击【登录账号】进行登录`)
+    }
+
+    let pixivCsrfToken = getFromCache("pixivCsrfToken")
+    if (!pixivCsrfToken) pixivCsrfToken = getCsrfToken()
+    let headers = Object.assign({}, getFromCacheObject("pixivHeaders"))
+    headers["content-type"] = "application/x-www-form-urlencoded; charset=utf-8"
+
+    let resp = java.post(
+        "https://www.pixiv.net/logout.php?return_to=%2F",
+        `tt=${pixivCsrfToken}`,
+        headers
+    )
+
+    let location = resp.header("Location") || ""
+    if (resp.statusCode() === 302 && location.includes("accounts.pixiv.net/logout")) {
+        if (location) java.ajax(location)
+        sleepToast(`🔙 退出账号\n\n✅ 退出成功\n登录请点击【登录账号】进行登录`)
+        removeCookie(); removeCache(); removeCacheList()
+    } else {
+        sleepToast(`🔙 退出账号\n\n⚠️ 退出失败`)
+    }
 }
 
 function removeCookie() {
+    const {java, cookie} = this
     cookie.removeCookie('https://www.pixiv.net')
     cookie.removeCookie('https://accounts.pixiv.net')
-    cookie.removeCookie('https://accounts.google.com')
-    cookie.removeCookie('https://api.weibo.com')
-    cache.delete("pixivCookie")
-    cache.delete("pixivCsrfToken")  // 与登录设备有关
-    cache.delete("pixivHeaders")
+    // cookie.removeCookie('https://accounts.google.com')
+    // cookie.removeCookie('https://api.weibo.com')
 }
-
+function removeCache() {
+    const {java, cache} = this
+    cache.delete("pixivUid")
+    cache.delete("pixivCookie")
+    cache.delete("pixivPhpSessionId")
+    cache.delete("pixivCsrfToken")
+    cache.delete("PixivHeaders")
+}
+function removeCacheList() {
+    const {java, cache} = this
+    let list = this.getFromCacheObject("likeNovels")
+    if (list) list.forEach(item => cache.delete(`collect${item}`))
+    cache.delete("likeNovels")
+    cache.delete("watchedSeries")
+}
 
 function putInCacheObject(objectName, object, saveSeconds) {
     if (object === undefined) object = null
