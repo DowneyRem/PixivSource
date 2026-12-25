@@ -1,65 +1,104 @@
 // .vitepress/pwaConfig.ts
-export const getPwaConfig = (base: string) => ({
-    outDir: '.vitepress/dist',
-    base: base,
-    registerType: 'prompt' as const,
-    // 注册由 PwaUpdatePrompt.vue 中的 useRegisterSW 负责，禁止插件再向 HTML 注入注册脚本
-    injectRegister: false as const,
-    // 公共头部使用的静态图标；manifest.icons 会由 includeManifestIcons 自动加入预缓存
-    includeAssets: ['favicon.png', 'favicon-180x180.png'],
-    includeManifestIcons: true,
-    manifest: {
-        name: 'Pixiv 书源',
-        short_name: 'PixivSource',
-        description: '开源阅读3.0 的 Pixiv 书源 教程网站',
-        lang: 'zh-CN',
-        theme_color: '#009ff7',
-        background_color: '#ffffff',
-        display: 'standalone' as const,
-        start_url: base,
-        scope: base,
-        icons: [
-            { src: 'favicon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-            { src: 'favicon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+export const getPwaConfig = (base: string) => {
+    // 确保 base 以 / 结尾，方便拼接
+    const normalizedBase = base.endsWith('/') ? base : `${base}/`
+
+    const withBase = (path: string) => {
+        // 已经是绝对路径或外部链接则原样返回
+        if (path.startsWith('http') || path.startsWith('/')) return path
+        return `${normalizedBase}${path}`
+    }
+
+    return {
+        outDir: '.vitepress/dist',
+        base: base,
+        registerType: 'prompt' as const,
+        // 注册由 PwaUpdatePrompt.vue 中的 useRegisterSW 负责，禁止插件再向 HTML 注入注册脚本
+        injectRegister: false as const,
+        // 公共头部使用的静态图标；manifest.icons 会由 includeManifestIcons 自动加入预缓存
+        includeAssets: [
+            'favicon.png',
+            'favicon-180x180.png',
+            'favicon-192x192.png',
+            'favicon-512x512.png',
+            'screenshot-wide.png',
+            'screenshot-mobile.png',
         ],
-        screenshots: [
-            { src: 'screenshot-wide.png', sizes: '1280x750', type: 'image/png', form_factor: 'wide' as const, label: 'Pixiv 书源 - 桌面版' },
-            { src: 'screenshot-mobile.png', sizes: '390x760', type: 'image/png', form_factor: 'narrow' as const, label: 'Pixiv 书源 - 移动版' },
-        ],
-    },
-    generateSW: {
-        globPatterns: ['**/*.{css,js,ico,woff2}'], // 只预缓存体积小且带哈希的脚本/样式与字体；图片走下方 runtimeCaching，避免首次安装下载几十 MB 图片
-        runtimeCaching: [
-            {
-                // 【新增】针对 HTML 页面使用 NetworkFirst 策略
-                urlPattern: ({ request }) => request.destination === 'document',
-                handler: 'NetworkFirst',
-                options: {
-                    cacheName: 'html-cache',
-                    expiration: {
-                        maxEntries: 10,
-                        maxAgeSeconds: 60 * 60 * 24 // 24小时后过期
+        includeManifestIcons: true,
+        manifest: {
+            name: 'Pixiv 书源',
+            short_name: 'PixivSource',
+            description: '开源阅读3.0 的 Pixiv 书源 教程网站',
+            lang: 'zh-CN',
+            theme_color: '#009ff7',
+            background_color: '#ffffff',
+            display: 'standalone' as const,
+            start_url: base,
+            scope: base,
+            icons: [
+                {
+                    src: withBase('favicon-192x192.png'),
+                    sizes: '192x192',
+                    type: 'image/png',
+                    purpose: 'any maskable',
+                },
+                {
+                    src: withBase('favicon-512x512.png'),
+                    sizes: '512x512',
+                    type: 'image/png',
+                    purpose: 'any maskable',
+                },
+            ],
+            screenshots: [
+                {
+                    src: withBase('screenshot-wide.png'),
+                    sizes: '1280x750',
+                    type: 'image/png',
+                    form_factor: 'wide' as const,
+                    label: 'Pixiv 书源 - 桌面版',
+                },
+                {
+                    src: withBase('screenshot-mobile.png'),
+                    sizes: '390x760',
+                    type: 'image/png',
+                    form_factor: 'narrow' as const,
+                    label: 'Pixiv 书源 - 移动版',
+                },
+            ],
+        },
+        generateSW: {
+            globPatterns: ['**/*.{css,js,ico,woff2}'], // 只预缓存体积小且带哈希的脚本/样式与字体；图片走下方 runtimeCaching，避免首次安装下载几十 MB 图片
+            runtimeCaching: [
+                {
+                    // 【新增】针对 HTML 页面使用 NetworkFirst 策略
+                    urlPattern: ({ request }) => request.destination === 'document',
+                    handler: 'NetworkFirst',
+                    options: {
+                        cacheName: 'html-cache',
+                        expiration: {
+                            maxEntries: 10,
+                            maxAgeSeconds: 60 * 60 * 24, // 24小时后过期
+                        },
+                        networkTimeoutSeconds: 5, // 5秒内没网才用缓存
                     },
-                    networkTimeoutSeconds: 5, // 5秒内没网才用缓存
-                }
-            },
-            {
-                // 仅缓存同源的样式、脚本和图片，避免把跨域不透明响应写入缓存
-                urlPattern: ({ request, sameOrigin }) =>
-                    sameOrigin && (
-                        request.destination === 'style' ||
-                        request.destination === 'script' ||
-                        request.destination === 'image'
-                    ),
-                handler: 'StaleWhileRevalidate',
-                options: {
-                    cacheName: 'static-resources',
-                    expiration: {
-                        maxEntries: 80,
-                        maxAgeSeconds: 60 * 60 * 24 * 30 // 30 天后过期
-                    }
-                }
-            }
-        ],
-    },
-})
+                },
+                {
+                    // 仅缓存同源的样式、脚本和图片，避免把跨域不透明响应写入缓存
+                    urlPattern: ({ request, sameOrigin }) =>
+                        sameOrigin &&
+                        (request.destination === 'style' ||
+                            request.destination === 'script' ||
+                            request.destination === 'image'),
+                    handler: 'StaleWhileRevalidate',
+                    options: {
+                        cacheName: 'static-resources',
+                        expiration: {
+                            maxEntries: 80,
+                            maxAgeSeconds: 60 * 60 * 24 * 30, // 30 天后过期
+                        },
+                    },
+                },
+            ],
+        },
+    }
+}
