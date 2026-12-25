@@ -1,5 +1,15 @@
 <script setup>
-import { onMounted, onBeforeUnmount, ref } from "vue";
+import { onMounted, onBeforeUnmount, ref } from 'vue'
+import { useI18n } from '../utils/i18n'
+
+const messages = {
+  'zh-CN': '跳转到评论区',
+  'zh-TW': '跳到評論區',
+  'en-US': 'Jump to comments',
+  zh: '跳转到评论区',
+  en: 'Jump to comments',
+}
+const { t: title } = useI18n(messages)
 
 const props = defineProps({
     // 目标容器 ID，通常是 giscus
@@ -132,11 +142,7 @@ onBeforeUnmount(() => {
 <template>
     <Transition name="fade">
         <div class="discuss-btn-container" v-show="showDiscuss">
-            <div
-                class="discuss-main"
-                title="跳转到评论区"
-                @click="scrollToComments"
-            >
+            <div class="discuss-main" :title="title" @click="scrollToComments">
                 <svg class="icon" viewBox="0 0 1024 1024">
                     <path d="M512 64C264.6 64 64 221.3 64 416c0 108.3 61.2 205.1 157.1 270.8L160 896l191.1-95.5c50.3 14.7 104.1 22.8 160.9 22.8 247.4 0 448-157.3 448-352S759.4 64 512 64z" fill="#FFF"/>
                 </svg>
