@@ -1,3 +1,39 @@
+<script setup>
+import { computed } from 'vue'
+import { useData, withBase } from 'vitepress'
+import { useI18n } from '../utils/i18n'
+
+const { frontmatter, localeIndex } = useData()
+const teamGroups = computed(() => frontmatter.value.teamGroups || [])
+
+const messages = {
+    'zh-CN': '打赏',
+    'zh-TW': '贊助',
+    'zh-HK': '贊助',
+    'ja-JP': '支援',
+    zh: '打赏',
+    en: 'Sponsor',
+}
+
+const { t: sponsorText } = useI18n(messages)
+
+const isSvg = (icon) => icon?.trim().startsWith('<svg')
+const isIconify = (icon) => icon?.includes(':') && !icon.startsWith('http')
+const resolvePath = (path) =>
+        !path ? 'https://www.github.com/github.png'
+                : (path.startsWith('http') || path.startsWith('data:')) ? path
+                        : withBase(path)
+
+const isExternal = (link) => link?.startsWith('http')
+
+const resolveSponsorLink = (link) => {
+    if (!link || isExternal(link)) return link
+    const lang = localeIndex.value
+    const prefix = (lang && lang !== 'root') ? `/${lang}` : ''
+    return withBase(`${prefix}${link}`.replace(/\/+/g, '/'))
+}
+</script>
+
 <template>
   <div class="team-groups-wrapper">
     <div v-for="group in teamGroups" :key="group.title" class="team-group">
@@ -58,7 +94,7 @@
                 :rel="isExternal(item.sponsor) ? 'noopener' : undefined"
                 class="sponsor-btn"
             >
-              {{ item.sponsorText ?? t.sponsor }}
+              {{ item.sponsorText ?? sponsorText }}
             </a>
           </div>
         </div>
@@ -66,43 +102,6 @@
     </div>
   </div>
 </template>
-
-<script setup>
-import { computed } from 'vue'
-import { useData, withBase } from 'vitepress'
-
-const { frontmatter, localeIndex } = useData()
-const teamGroups = computed(() => frontmatter.value.teamGroups || [])
-
-const i18nSponsor = {
-  'zh': '打赏',
-  'zh-CN': '打赏',
-  'zh-TW': '贊助',
-  'zh-HK': '贊助',
-  'en': 'Sponsor',
-  'ja-JP': '支援'
-}
-
-const t = computed(() => ({
-  sponsor: i18nSponsor[localeIndex.value] || i18nSponsor['zh-CN']
-}))
-
-const isSvg      = (icon) => icon?.trim().startsWith('<svg')
-const isIconify  = (icon) => icon?.includes(':') && !icon.startsWith('http')
-const resolvePath = (path) =>
-    !path ? 'https://www.github.com/github.png'
-        : (path.startsWith('http') || path.startsWith('data:')) ? path
-            : withBase(path)
-
-const isExternal = (link) => link?.startsWith('http')
-
-const resolveSponsorLink = (link) => {
-  if (!link || isExternal(link)) return link
-  const lang = localeIndex.value
-  const prefix = (lang && lang !== 'root') ? `/${lang}` : ''
-  return withBase(`${prefix}${link}`.replace(/\/+/g, '/'))
-}
-</script>
 
 <style scoped>
 .team-group {
