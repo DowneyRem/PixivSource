@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
 import { useRoute, useData } from 'vitepress'
+import { useI18n } from '../utils/i18n'
 
 const route = useRoute()
 const { lang } = useData()
@@ -19,7 +20,7 @@ const isUploading = ref(false)
 const generatedLegadoUrl = ref('')
 
 // ---------- 多语言本地词典 ----------
-const i18n = {
+const messages = {
   'zh': {
     title: '🚀 一键导入 阅读资源',
     selectType: '请选择导入类型',
@@ -101,16 +102,7 @@ const i18n = {
 }
 
 // 智能渐进式多语言匹配
-const t = computed(() => {
-  const currentLang = (lang.value || '')
-  const shortLang = currentLang.slice(0, 2)
-
-  if (i18n[currentLang]) return i18n[currentLang]
-  if (i18n[shortLang]) return i18n[shortLang]
-  if (i18n['en']) return i18n['en']
-  return i18n['zh']
-})
-
+const { t } = useI18n(messages)
 const typeMap = computed(() => [
   { label: t.value.types.importonline, value: 'importonline', icon: '⚡️' },
   { label: t.value.types.bookSource, value: 'bookSource', icon: '📚' },
