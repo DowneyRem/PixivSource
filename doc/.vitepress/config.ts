@@ -25,7 +25,9 @@ export default withPwa(defineConfig({
     cleanUrls: true,
     srcExclude: [
         '**/*Common*.md',
-        'ReadMe.md'
+        '**/*ReadMe*.md',
+        '**/*README*.md',
+        '**/*LICENSE*.md',
     ],
     ignoreDeadLinks: false,
     appearance: true,
