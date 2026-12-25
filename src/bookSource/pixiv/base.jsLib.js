@@ -329,6 +329,10 @@ function urlSearchNovel(name, page) {
 function urlSearchSeries(name, page) {
     return urlSearchNovelFull(name, true, page)
 }
+function urlSearchNovelPremiumPreview(name) {
+    return `https://www.pixiv.net/ajax/bookmarks/premium_preview/novels?tag=${encodeURI(name)}&lang=zh`
+}
+
 function urlSearchUser(name, page, full) {
     if (!page) page = 1
     const fullUrl = full ? "s_usr_full": "s_usr"
