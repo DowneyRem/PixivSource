@@ -1,3 +1,44 @@
+<script setup>
+import { computed } from 'vue'
+import { useData, withBase } from 'vitepress'
+import { useI18n } from '../utils/i18n'
+
+const messages = {
+    'zh-CN': {afdian: '爱发电', alipay: '支付宝转账', wechat: '微信赞赏',},
+    'zh-TW': {afdian: '愛發電', alipay: '支付寶轉帳', wechat: '微信讚賞',},
+    'en-US': {afdian: 'Afdian', alipay: 'Alipay', wechat: 'WeChat Reward',},
+    zh: { afdian: '爱发电', alipay: '支付宝转账', wechat: '微信赞赏' },
+    en: { afdian: 'Afdian', alipay: 'Alipay', wechat: 'WeChat Reward' },
+}
+
+const { t } = useI18n(messages)
+
+const defaultLinks = computed(() => [
+    { text: t.value.afdian, icon: '❤️', url: 'https://afdian.com/a/DowneyRem', color: '#946ce6' },
+    { text: 'GitHub Sponsors', icon: '🐙', url: 'https://github.com/sponsors/DowneyRem', color: '#000000' },
+])
+
+const defaultQrs = computed(() => [
+    { name: t.value.alipay, image: './img/SponsorAlipay.png', logo: './img/Alipay.svg' },
+    { name: t.value.wechat, image: './img/SponsorWechatReward.png', logo: './img/WechatPay.svg' },
+])
+
+const props = defineProps({
+    // 独立定义的链接按钮
+    links: {
+        type: Array,
+    },
+    // 独立定义的二维码卡片
+    qrs: {
+        type: Array,
+    }
+})
+
+const resolvedLinks = computed(() => props.links ?? defaultLinks.value)
+const resolvedQrs = computed(() => props.qrs ?? defaultQrs.value)
+</script>
+
+
 <template>
   <div class="sponsor-wrapper">
     <div v-if="resolvedLinks.length" class="links-container">
@@ -31,69 +72,6 @@
     </div>
   </div>
 </template>
-
-<script setup>
-import { computed } from 'vue'
-// 1. 引入 withBase
-import { useData, withBase } from 'vitepress'
-
-const { lang } = useData()
-
-const isEnglish = computed(() => (lang.value || '').toLowerCase().startsWith('en'))
-const isTraditionalChinese = computed(() => (lang.value || '').toLowerCase().startsWith('zh-tw'))
-const isSimplifiedChinese = computed(() => (lang.value || '').toLowerCase().startsWith('zh-cn'))
-
-const defaultLinks = computed(() => {
-  if (isEnglish.value) {
-    return [
-      { text: 'Afdian', icon: '❤️', url: 'https://afdian.com/a/DowneyRem', color: '#946ce6' },
-      { text: 'GitHub Sponsors', icon: '🐙', url: 'https://github.com/sponsors/DowneyRem', color: '#000000' },
-    ]
-  }
-  if (isTraditionalChinese.value) {
-    return [
-      { text: '愛發電', icon: '❤️', url: 'https://afdian.com/a/DowneyRem', color: '#946ce6' },
-      { text: 'GitHub Sponsors', icon: '🐙', url: 'https://github.com/sponsors/DowneyRem', color: '#000000' },
-    ]
-  }
-
-  return [
-    { text: '爱发电', icon: '❤️', url: 'https://afdian.com/a/DowneyRem', color: '#946ce6' },
-    { text: 'GitHub Sponsors', icon: '🐙', url: 'https://github.com/sponsors/DowneyRem', color: '#000000' },
-  ]
-})
-
-const defaultQrs = computed(() => {
-  if (isSimplifiedChinese.value) {
-    return [
-      {
-        name: '支付宝转账',
-        image: './img/SponsorAlipay.png',
-        logo: './img/Alipay.svg',
-      },
-      {
-        name: '微信赞赏',
-        image: './img/SponsorWechatReward.png',
-        logo: './img/WechatPay.svg',
-      }
-    ]
-  }
-})
-
-const props = defineProps({
-  // 独立定义的链接按钮
-  links: {
-    type: Array,
-  },
-  // 独立定义的二维码卡片
-  qrs: {
-    type: Array,
-  }
-})
-
-const resolvedLinks = computed(() => props.links ?? defaultLinks.value)
-const resolvedQrs = computed(() => props.qrs ?? defaultQrs.value)
-</script>
 
 <style scoped>
 .sponsor-wrapper {
