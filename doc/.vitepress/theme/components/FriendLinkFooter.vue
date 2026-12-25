@@ -1,3 +1,58 @@
+<script setup>
+import { computed, ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
+import { useData, useRoute, withBase } from 'vitepress'
+import { data as allLangData } from './FriendLink.data.ts'
+import { friendLinkMessages } from './FriendLinkLocales.ts'
+import { useI18n } from '../utils/i18n'
+
+const { frontmatter, localeIndex } = useData()
+
+// 使用 useI18n 替换原来的 translations[localeIndex]
+const { t } = useI18n(friendLinkMessages)
+
+// 英文时加宽一点
+const gridMinWidth = computed(() => localeIndex.value === 'en' ? '160px' : '140px')
+
+const friendGroups = computed(() => {
+    const lang = localeIndex.value || 'root'
+    return allLangData[lang] || allLangData['root'] || []
+})
+
+const route = useRoute()
+const containerRef = ref(null)
+
+const resolveIcon = (icon) => icon?.startsWith('http') ? icon : withBase(icon || '')
+
+const showFooter = computed(() => {
+    return frontmatter.value.layout !== 'home' &&
+            frontmatter.value.friendLink !== false
+})
+
+function alignToContent() {
+    const container = containerRef.value
+    if (!container) return
+
+    const content = document.querySelector('.VPDoc .vp-doc')
+            ?? document.querySelector('.VPContent .VPDoc')
+    if (!content) return
+
+    const rect = content.getBoundingClientRect()
+    const containerRect = container.parentElement.getBoundingClientRect()
+
+    container.style.paddingLeft = `${Math.max(rect.left - containerRect.left, 0)}px`
+    container.style.paddingRight = `${Math.max(containerRect.right - rect.right, 0)}px`
+}
+
+let ro
+onMounted(() => {
+    nextTick(alignToContent)
+    ro = new ResizeObserver(alignToContent)
+    ro.observe(document.documentElement)
+})
+onUnmounted(() => ro?.disconnect())
+watch(() => route.path, () => nextTick(alignToContent))
+</script>
+
 <template>
   <div v-if="showFooter && friendGroups.length > 0" class="fixed-friend-footer">
     <div class="footer-container" ref="containerRef">
@@ -32,58 +87,6 @@
     </div>
   </div>
 </template>
-
-<script setup>
-import { computed, ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
-import { useData, useRoute, withBase } from 'vitepress'
-import { data as allLangData } from './FriendLink.data.ts'
-import { friendLinkI18n as translations} from './FriendLinkLocales.ts'
-
-const { frontmatter, localeIndex } = useData()
-const t = computed(() => translations[localeIndex.value] || translations['root'])
-
-// 根据语言动态计算宽度：英文环境下设为 160px，其余保持 140px
-const gridMinWidth = computed(() => localeIndex.value === 'en' ? '160px' : '140px')
-
-const friendGroups = computed(() => {
-  const lang = localeIndex.value || 'root'
-  return allLangData[lang] || allLangData['root'] || []
-})
-
-const route = useRoute()
-const containerRef = ref(null)
-
-const resolveIcon = (icon) => icon?.startsWith('http') ? icon : withBase(icon || '')
-
-const showFooter = computed(() => {
-  return frontmatter.value.layout !== 'home' &&
-      frontmatter.value.friendLink !== false
-})
-
-function alignToContent() {
-  const container = containerRef.value
-  if (!container) return
-
-  const content = document.querySelector('.VPDoc .vp-doc')
-      ?? document.querySelector('.VPContent .VPDoc')
-  if (!content) return
-
-  const rect = content.getBoundingClientRect()
-  const containerRect = container.parentElement.getBoundingClientRect()
-
-  container.style.paddingLeft = `${Math.max(rect.left - containerRect.left, 0)}px`
-  container.style.paddingRight = `${Math.max(containerRect.right - rect.right, 0)}px`
-}
-
-let ro
-onMounted(() => {
-  nextTick(alignToContent)
-  ro = new ResizeObserver(alignToContent)
-  ro.observe(document.documentElement)
-})
-onUnmounted(() => ro?.disconnect())
-watch(() => route.path, () => nextTick(alignToContent))
-</script>
 
 <style scoped>
 /* ≥960px：有侧边栏，无大纲 */
