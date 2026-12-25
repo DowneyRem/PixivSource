@@ -18,6 +18,12 @@ const zhCnPrefix = 'zh-CN/'
 let gitInfoPromise: Promise<GitInfo> | null = null
 const lastUpdatedDisabledCache = new Map<string, boolean>()
 
+// 单次构建内缓存文件内容（提取 @include 和判断 lastUpdated: false 时复用）
+const fileContentCache = new Map<string, string | null>()
+
+// 单次构建内缓存有效更新时间（避免同一文件被多次作为顶层或 include 时重复递归）
+const effectiveTimestampCache = new Map<string, number | null>()
+
 const normalizePath = (filePath: string) => filePath.replace(/\\/g, '/').replace(/^\/+/, '')
 
 const resolvePageRelativePath = (url: string): string | null => {
@@ -123,19 +129,39 @@ const getTimestampForRelativePath = (timestamps: Map<string, number>, relativePa
     return null
 }
 
+/** 单次构建内缓存读取文件内容 */
+const readFileCached = (repoRoot: string | null, relativePath: string): string | null => {
+    const key = normalizePath(relativePath)
+    if (fileContentCache.has(key)) {
+        return fileContentCache.get(key)!
+    }
+
+    if (!repoRoot) {
+        fileContentCache.set(key, null)
+        return null
+    }
+
+    try {
+        const filePath = `${normalizePath(repoRoot)}/doc/${key}`
+        const content = fs.readFileSync(filePath, 'utf8')
+        fileContentCache.set(key, content)
+        return content
+    } catch {
+        fileContentCache.set(key, null)
+        return null
+    }
+}
+
 const isLastUpdatedDisabled = (repoRoot: string | null, relativePath: string): boolean => {
     if (lastUpdatedDisabledCache.has(relativePath)) {
         return lastUpdatedDisabledCache.get(relativePath)!
     }
 
     let disabled = false
-    if (repoRoot) {
-        try {
-            const filePath = `${normalizePath(repoRoot)}/doc/${normalizePath(relativePath)}`
-            const content = fs.readFileSync(filePath, 'utf8')
-            const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(content)?.[1] ?? ''
-            disabled = /^lastUpdated\s*:\s*['"]?false['"]?\s*(?:#.*)?$/m.test(frontmatter)
-        } catch {}
+    const content = readFileCached(repoRoot, relativePath)
+    if (content) {
+        const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(content)?.[1] ?? ''
+        disabled = /^lastUpdated\s*:\s*['"]?false['"]?\s*(?:#.*)?$/m.test(frontmatter)
     }
 
     lastUpdatedDisabledCache.set(relativePath, disabled)
@@ -211,11 +237,9 @@ const collectMaxTimestamp = (
 
     if (!repoRoot) return ownTime
 
-    try {
-        const filePath = `${normalizePath(repoRoot)}/doc/${normalized}`
-        const content = fs.readFileSync(filePath, 'utf8')
+    const content = readFileCached(repoRoot, normalized)
+    if (content) {
         const includeSpecs = extractIncludePaths(content)
-
         for (const spec of includeSpecs) {
             const includedRel = resolveIncludeToDocRelative(normalized, spec)
             if (!includedRel) continue
@@ -224,8 +248,6 @@ const collectMaxTimestamp = (
                 maxTime = nestedTime
             }
         }
-    } catch {
-        // 文件不存在或读取失败时，仅使用自身时间
     }
 
     return maxTime > 0 ? maxTime : null
@@ -233,13 +255,20 @@ const collectMaxTimestamp = (
 
 /**
  * 对外接口：获取页面的有效更新时间（自身 + 所有递归被包含文件中的最大值）
+ * 带缓存，单次构建内相同路径只计算一次
  */
 const getEffectiveTimestamp = (
     timestamps: Map<string, number>,
     relativePath: string,
     repoRoot: string | null
 ): number | null => {
-    return collectMaxTimestamp(timestamps, relativePath, repoRoot)
+    const key = normalizePath(relativePath)
+    if (effectiveTimestampCache.has(key)) {
+        return effectiveTimestampCache.get(key)!
+    }
+    const result = collectMaxTimestamp(timestamps, relativePath, repoRoot)
+    effectiveTimestampCache.set(key, result)
+    return result
 }
 
 // 页面 Git 修改时间补丁（zh-TW 无自身 Git 历史时使用对应 zh-CN 页面时间）
@@ -326,7 +355,6 @@ ${HTML_CACHE_HEADERS}
 ${STATIC_HEADERS}`
 }
 
-
 const githubRobots = `
 User-agent: *
 Disallow: /
@@ -359,7 +387,6 @@ const getRobotsTxt = (isCF: boolean) => {
     if (isCF) return cfRobots
     else return githubRobots
 }
-
 
 const collectHtmlRoutes = (outDir: string) => {
     const routes = new Set<string>()
@@ -415,7 +442,6 @@ const buildRedirects = (pageUrls: string[]) => {
 
     return { content: rules.join('\n'), redirectCount }
 }
-
 
 export function getBuildEndHook(isCF: boolean) {
     return (siteConfig: SiteConfig) => {
