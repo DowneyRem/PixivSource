@@ -1,14 +1,3 @@
-<template>
-  <footer v-if="frontmatter.footer !== false" class="custom-footer">
-    <p class="copyright" ref="footerRef">
-            <span class="footer-group">Copyright © 2025-{{ currentYear }}
-                <a href="https://github.com/DowneyRem/PixivSource" target="_blank" rel="noopener">PixivSource</a>
-            </span>
-      <span class="footer-group rights">All rights reserved.</span>
-    </p>
-  </footer>
-</template>
-
 <script setup>
 import { useData, useRoute } from 'vitepress'
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
@@ -48,6 +37,17 @@ onMounted(() => {
 onUnmounted(() => ro?.disconnect())
 watch(() => route.path, () => nextTick(alignToContent))
 </script>
+
+<template>
+    <footer v-if="frontmatter.footer !== false" class="custom-footer">
+        <p class="copyright" ref="footerRef">
+            <span class="footer-group">Copyright © 2021-{{ currentYear }}
+                <a href="https://github.com/DowneyRem/PixivSource" target="_blank" rel="noopener">PixivSource</a>
+            </span>
+            <span class="footer-group rights">All rights reserved.</span>
+        </p>
+    </footer>
+</template>
 
 <style scoped>
 .custom-footer {
