@@ -240,6 +240,16 @@ Disallow: /Common
 Disallow: /en/Common
 Disallow: /zh-TW/Common
 
+# 屏蔽 Anthropic / Claude 爬虫
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Claude-SearchBot
+Disallow: /
+
+User-agent: Claude-User
+Disallow: /
+
 # Sitemap
 Sitemap: https://pixivsource.pages.dev/sitemap.xml
 `.trim()
