@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { withBase, useRouter, useData, useRoute } from "vitepress";
-import { computed } from "vue";
-import pageRoutes from "virtual:site-page-routes";
+import { withBase, useRouter, useData, useRoute } from 'vitepress'
+import { computed } from 'vue'
+import pageRoutes from 'virtual:site-page-routes'
+import { useI18n } from '../utils/i18n'
 
 // --- 语言配置 ---
-const i18n = {
+const messages = {
   'zh-CN': {
     title: "404",
     emoji: "🐲💤",
@@ -112,8 +113,7 @@ const simplifiedPath = computed(() => {
   return path.replace(/\/+$/, '') || '/';
 });
 
-const currentLang = computed(() => (i18n[lang.value as keyof typeof i18n] ? lang.value : 'zh-CN'));
-const t = computed(() => i18n[currentLang.value as keyof typeof i18n]);
+const { t } = useI18n(messages)
 
 const normalizeRoutePath = (path: string) => {
   let raw = path.split(/[?#]/)[0] || '/';
