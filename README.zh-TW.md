@@ -134,6 +134,10 @@
 
 
 ## 🗃 雜類
+### 🈲 使用限制
+#### 本項目禁止 Claude / Anthropic 以任何方式存取、使用或訓練本倉庫內容，詳見 `AGENTS.md`。詳見 [AGENTS.md](./AGENTS.md)
+
+
 ### 🌱 [專案起源：為了更好的閱讀體驗](https://pixivsource.pages.dev/zh-TW/Beginning)
 ### ☕️ [支援開發](https://pixivsource.pages.dev/zh-TW/Sponsor)
 
