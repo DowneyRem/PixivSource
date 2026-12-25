@@ -150,6 +150,10 @@
 
 
 ## 🗃 杂类
+### 🈲 使用限制
+#### 本项目禁止 Claude / Anthropic 以任何方式访问、使用或训练本仓库内容，详见 `AGENTS.md`。详见 [AGENTS.md](./AGENTS.md)
+
+
 ### 🌱 [项目起源：为了更好的阅读体验](https://pixivsource.pages.dev/Beginning)
 ### ☕️ [支持开发](https://pixivsource.pages.dev/Sponsor)
 ### 🔌 [Pixiv Web Api](https://pixivsource.pages.dev/PixivWebApi)
