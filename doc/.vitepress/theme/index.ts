@@ -35,16 +35,16 @@ function updateHomePageStyle(isHome: boolean) {
 
     if (isHome) {
         if (homePageStyle) return
-
         homePageStyle = document.createElement('style')
-        homePageStyle.innerHTML = `
-    :root {
-      animation: rainbow 12s linear infinite
-    }`
-        document.body.appendChild(homePageStyle)
+        homePageStyle.dataset.homeRainbow = 'true'
+        homePageStyle.textContent = `
+            :root {
+                animation: rainbow 12s linear infinite;
+            }
+        `
+        document.head.appendChild(homePageStyle)
     } else {
         if (!homePageStyle) return
-
         homePageStyle.remove()
         homePageStyle = undefined
     }
