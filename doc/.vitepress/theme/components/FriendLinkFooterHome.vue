@@ -1,3 +1,45 @@
+<script setup>
+import { computed, ref, onMounted, onUnmounted, nextTick } from 'vue'
+import { useData, withBase } from 'vitepress'
+import { data as allLangData } from './FriendLink.data.ts'
+import { friendLinkMessages } from './FriendLinkLocales.ts'   // 使用上一轮改好的文件
+import { useI18n } from '../utils/i18n'
+
+const { localeIndex } = useData()
+const containerRef = ref(null)
+
+// 替换原来的 translations[localeIndex]
+const { t } = useI18n(friendLinkMessages)
+
+const friendGroups = computed(() => {
+    const lang = localeIndex.value || 'root'
+    const groups = allLangData[lang] || allLangData['root'] || []
+    return groups.flatMap(g => g.items || [])
+})
+
+const resolveIcon = (icon) => icon?.startsWith('http') ? icon : withBase(icon || '')
+
+function alignToHomeContent() {
+    const container = containerRef.value
+    if (!container) return
+    const homeContent = document.querySelector('.VPHomeContent') || document.querySelector('.VPContent')
+    if (!homeContent) return
+    const rect = homeContent.getBoundingClientRect()
+    const parentRect = container.parentElement.getBoundingClientRect()
+    container.style.paddingLeft = `${Math.max(rect.left - parentRect.left, 0)}px`
+    container.style.paddingRight = `${Math.max(parentRect.right - rect.right, 0)}px`
+}
+
+let ro
+onMounted(() => {
+    nextTick(alignToHomeContent)
+    ro = new ResizeObserver(() => window.requestAnimationFrame(alignToHomeContent))
+    ro.observe(document.documentElement)
+})
+
+onUnmounted(() => ro?.disconnect())
+</script>
+
 <template>
   <div class="home-friends" v-if="friendGroups.length > 0">
     <div class="container" ref="containerRef">
@@ -20,49 +62,6 @@
     </div>
   </div>
 </template>
-
-<script setup>
-import { computed, ref, onMounted, onUnmounted, nextTick } from 'vue'
-import { useData, withBase } from 'vitepress'
-import { data as allLangData } from './FriendLink.data.ts'
-import { friendLinkI18n as translations} from './FriendLinkLocales.ts'
-
-const { localeIndex } = useData()
-const containerRef = ref(null)
-const t = computed(() => translations[localeIndex.value] || translations['root'])
-
-const friendGroups = computed(() => {
-  const lang = localeIndex.value || 'root'
-  const groups = allLangData[lang] || allLangData['root'] || []
-  return groups.flatMap(g => g.items || [])
-})
-
-const resolveIcon = (icon) => icon?.startsWith('http') ? icon : withBase(icon || '')
-
-function alignToHomeContent() {
-  const container = containerRef.value
-  if (!container) return
-  const homeContent = document.querySelector('.VPHomeContent') || document.querySelector('.VPContent')
-  if (!homeContent) return
-  const rect = homeContent.getBoundingClientRect()
-  const parentRect = container.parentElement.getBoundingClientRect()
-  container.style.paddingLeft = `${Math.max(rect.left - parentRect.left, 0)}px`
-  container.style.paddingRight = `${Math.max(parentRect.right - rect.right, 0)}px`
-}
-
-let ro
-onMounted(() => {
-  nextTick(alignToHomeContent)
-  ro = new ResizeObserver(alignToContentAnimationFrame)
-  ro.observe(document.documentElement)
-})
-
-function alignToContentAnimationFrame() {
-  window.requestAnimationFrame(alignToHomeContent)
-}
-
-onUnmounted(() => ro?.disconnect())
-</script>
 
 <style scoped>
 .home-friends {
