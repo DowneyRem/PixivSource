@@ -5,7 +5,7 @@ import { withPwa } from '@vite-pwa/vitepress'
 import { getPwaConfig } from './pwaConfig'
 import { getHeadConfig, getTransformHead } from './headConfig'
 import { localesConfig } from './localesConfig'
-import { enThemeConfig } from "./themeConfig.js"
+import { cnThemeConfig } from "./themeConfig.js"
 import { markdownConfig } from './markdownConfig'
 import { transformPageData, getBuildEndHook, transformSitemapItems } from './hooksConfig'
 import { sitePageRoutesPlugin } from './routesPlugin'
@@ -64,7 +64,7 @@ export default withPwa(defineConfig({
         // footer: {
         //     copyright: `Copyright © 2025-${new Date().getFullYear()} <a href="https://github.com/DowneyRem/PixivSource">PixivSource</a> All rights reserved.`
         // },
-        ...enThemeConfig,
+        ...cnThemeConfig,
     },
 
     sitemap: {
