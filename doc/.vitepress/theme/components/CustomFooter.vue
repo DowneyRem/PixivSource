@@ -41,10 +41,16 @@ watch(() => route.path, () => nextTick(alignToContent))
 <template>
     <footer v-if="frontmatter.footer !== false" class="custom-footer">
         <p class="copyright" ref="footerRef">
-            <span class="footer-group">Copyright © 2021-{{ currentYear }}
-                <a href="https://github.com/DowneyRem/PixivSource" target="_blank" rel="noopener">PixivSource</a>
+            <span class="footer-group">
+                Copyright © 2021-{{ currentYear }}
+                <a href="https://github.com/DowneyRem/PixivSource/blob/main/LICENSE.md" target="_blank" rel="noopener">PixivSource</a>
             </span>
             <span class="footer-group rights">All rights reserved.</span>
+        </p>
+        <p class="copyright">
+            <span class="footer-group rights">Documentation is licensed under</span>
+            <a href="https://github.com/DowneyRem/PixivSource/blob/main/LICENSE-DOC.md"
+               target="_blank" rel="noopener">MITNC-1.0</a>
         </p>
     </footer>
 </template>
