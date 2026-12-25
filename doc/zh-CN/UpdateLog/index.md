@@ -71,6 +71,7 @@ const pagePath = computed(() => page.value.relativePath.replace(/\.md$/, ""));
 - **JS 书源**：[阅读 T](https://github.com/skybbk1001/legadoT/releases)、[阅读 Beta](https://github.com/legadoteam/legado/releases)、[阅读 NG](https://github.com/joestar817/legado_NG/releases)
 
 
+<!--@include: CommonData.md-->
 
 
 ## ⚡️ 快速跳转 {#QuickJump2}
