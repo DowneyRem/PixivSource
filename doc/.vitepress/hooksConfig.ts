@@ -1,8 +1,8 @@
-import type {SiteConfig} from 'vitepress'
-import {execFile} from 'child_process'
-import {promisify} from 'util'
+import type { SiteConfig } from 'vitepress'
+import { execFile } from 'child_process'
+import { promisify } from 'util'
 import fs from 'fs'
-import {join, relative} from 'path'
+import { join, relative, posix } from 'path'
 
 const execFileAsync = promisify(execFile)
 
@@ -53,20 +53,20 @@ const loadGitInfo = (): Promise<GitInfo> => {
             let repoRoot: string | null = null
 
             try {
-                const {stdout} = await execFileAsync(
+                const { stdout } = await execFileAsync(
                     'git',
                     ['rev-parse', '--show-toplevel'],
-                    {windowsHide: true, timeout: 5000}
+                    { windowsHide: true, timeout: 5000 }
                 )
                 repoRoot = normalizePath(stdout.trim())
             } catch {
-                return {repoRoot: null, timestamps}
+                return { repoRoot: null, timestamps }
             }
 
-            if (!repoRoot) return {repoRoot: null, timestamps}
+            if (!repoRoot) return { repoRoot: null, timestamps }
 
             try {
-                const {stdout} = await execFileAsync(
+                const { stdout } = await execFileAsync(
                     'git',
                     [
                         '-c',
@@ -103,7 +103,7 @@ const loadGitInfo = (): Promise<GitInfo> => {
                 console.warn('⚠️  批量读取 Git 提交时间失败，将跳过 Git 更新时间:', (error as Error).message)
             }
 
-            return {repoRoot, timestamps}
+            return { repoRoot, timestamps }
         })()
     }
 
@@ -142,22 +142,102 @@ const isLastUpdatedDisabled = (repoRoot: string | null, relativePath: string): b
     return disabled
 }
 
+// ─────────────────────────────────────────────
+// 解析 <!--@include: ... --> 并递归计算有效更新时间
+// ─────────────────────────────────────────────
+
+/** 从 Markdown 内容中提取所有 @include 的路径（去掉可选的行范围 {start,end}） */
+const INCLUDE_RE = /<!--@include:\s*([^>\s{]+)(?:\{[^}]*\})?\s*-->/g
+
+const extractIncludePaths = (content: string): string[] => {
+    const paths: string[] = []
+    let match: RegExpExecArray | null
+    // 重置 lastIndex，避免多次调用时状态污染
+    INCLUDE_RE.lastIndex = 0
+    while ((match = INCLUDE_RE.exec(content)) !== null) {
+        const spec = match[1].trim()
+        if (spec) paths.push(spec)
+    }
+    return paths
+}
+
+/**
+ * 把 include 路径解析为相对于 doc/ 的路径（与 git timestamp 的 key 一致）
+ * 例：page = zh-CN/UpdateLog/index.md，include = CommonData.md
+ * → zh-CN/UpdateLog/CommonData.md
+ */
+const resolveIncludeToDocRelative = (pageRelativePath: string, includeSpec: string): string => {
+    const dir = posix.dirname(pageRelativePath)
+    // 支持 ./file.md、file.md、../other/file.md
+    return posix.normalize(posix.join(dir, includeSpec)).replace(/^(\.\.\/)+/, '')
+}
+
+/**
+ * 递归收集页面自身 + 所有被 @include 文件（含嵌套）的最新 Git 时间
+ * @param visited 已访问路径集合，防止循环引用
+ */
+const collectMaxTimestamp = (
+    timestamps: Map<string, number>,
+    relativePath: string,
+    repoRoot: string | null,
+    visited: Set<string> = new Set()
+): number | null => {
+    const normalized = normalizePath(relativePath)
+    if (visited.has(normalized)) return null
+    visited.add(normalized)
+
+    const ownTime = getTimestampForRelativePath(timestamps, normalized)
+    let maxTime = ownTime ?? 0
+
+    if (!repoRoot) return ownTime
+
+    try {
+        const filePath = `${normalizePath(repoRoot)}/doc/${normalized}`
+        const content = fs.readFileSync(filePath, 'utf8')
+        const includeSpecs = extractIncludePaths(content)
+
+        for (const spec of includeSpecs) {
+            const includedRel = resolveIncludeToDocRelative(normalized, spec)
+            const nestedTime = collectMaxTimestamp(timestamps, includedRel, repoRoot, visited)
+            if (nestedTime && nestedTime > maxTime) {
+                maxTime = nestedTime
+            }
+        }
+    } catch {
+        // 文件不存在或读取失败时，仅使用自身时间
+    }
+
+    return maxTime > 0 ? maxTime : null
+}
+
+/**
+ * 对外接口：获取页面的有效更新时间（自身 + 所有递归被包含文件中的最大值）
+ */
+const getEffectiveTimestamp = (
+    timestamps: Map<string, number>,
+    relativePath: string,
+    repoRoot: string | null
+): number | null => {
+    return collectMaxTimestamp(timestamps, relativePath, repoRoot)
+}
+
 // 页面 Git 修改时间补丁（zh-TW 无自身 Git 历史时使用对应 zh-CN 页面时间）
+// 同时考虑页面中所有递归 @include 文件的修改时间，取最大值
 export async function transformPageData(pageData: any) {
     if (!pageData.frontmatter) pageData.frontmatter = {}
 
-    const {relativePath} = pageData
+    const { relativePath } = pageData
     if (typeof relativePath === 'string') {
         if (pageData.frontmatter.lastUpdated !== false) {
             if (pageData.frontmatter.lastUpdated instanceof Date) {
                 pageData.lastUpdated = +pageData.frontmatter.lastUpdated
             } else {
-                const {timestamps} = await loadGitInfo()
-                const time = getTimestampForRelativePath(timestamps, relativePath)
+                const { repoRoot, timestamps } = await loadGitInfo()
+                const time = getEffectiveTimestamp(timestamps, relativePath, repoRoot)
 
                 if (time) {
                     pageData.lastUpdated = time
-                    pageData.frontmatter = {...pageData.frontmatter, lastUpdated: time}
+                    pageData.frontmatter = { ...pageData.frontmatter, lastUpdated: time }
                 } else if (Number.isNaN(pageData.lastUpdated)) {
                     pageData.lastUpdated = undefined
                 }
@@ -168,20 +248,20 @@ export async function transformPageData(pageData: any) {
 
 // 站点地图优先使用批量 Git 时间，移除 xhtml:link 以保留 Chrome 默认 XML 树视图
 export async function transformSitemapItems<
-    T extends {url: string; lastmod?: string | number | Date; links?: unknown}
+    T extends { url: string; lastmod?: string | number | Date; links?: unknown }
 >(items: T[]): Promise<T[]> {
-    const {repoRoot, timestamps} = await loadGitInfo()
+    const { repoRoot, timestamps } = await loadGitInfo()
 
     return items.map(item => {
-        const {links: _links, ...rest} = item
+        const { links: _links, ...rest } = item
         const relativePath = resolvePageRelativePath(rest.url)
 
         if (!relativePath || isLastUpdatedDisabled(repoRoot, relativePath)) {
             return rest as T
         }
 
-        const time = getTimestampForRelativePath(timestamps, relativePath)
-        return (time ? {...rest, lastmod: time} : rest) as T
+        const time = getEffectiveTimestamp(timestamps, relativePath, repoRoot)
+        return (time ? { ...rest, lastmod: time } : rest) as T
     })
 }
 
@@ -264,7 +344,7 @@ const collectHtmlRoutes = (outDir: string) => {
     const routes = new Set<string>()
 
     const walk = (dir: string) => {
-        for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
             const fullPath = join(dir, entry.name)
             if (entry.isDirectory()) {
                 walk(fullPath)
@@ -312,7 +392,7 @@ const buildRedirects = (pageUrls: string[]) => {
         }
     }
 
-    return {content: rules.join('\n'), redirectCount}
+    return { content: rules.join('\n'), redirectCount }
 }
 
 
@@ -332,7 +412,7 @@ export function getBuildEndHook(isCF: boolean) {
         console.log('✅  已生成 robots.txt')
 
         // 生成 _redirects：统一小写路径和目录页尾斜杠到 canonical / sitemap 地址
-        const {content, redirectCount} = buildRedirects(pageUrls)
+        const { content, redirectCount } = buildRedirects(pageUrls)
         fs.writeFileSync(join(outDir, '_redirects'), content, 'utf8')
         console.log(`✅  已生成 _redirects 文件，包含 ${redirectCount} 条规范重定向规则`)
     }
