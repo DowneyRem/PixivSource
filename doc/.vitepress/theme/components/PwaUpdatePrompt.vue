@@ -1,45 +1,43 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { useData } from 'vitepress'
+import { ref, watch } from 'vue'
 import { useRegisterSW } from 'virtual:pwa-register/vue'
+import { useI18n } from '../utils/i18n'
 
 const { needRefresh, updateServiceWorker } = useRegisterSW()
-const { lang } = useData()
-
 const dismissed = ref(false)
 
-// 后续出现新的更新时，重新允许显示提示
-watch(needRefresh, (available) => {
-  if (available) dismissed.value = false
-})
+watch(needRefresh, (v) => { if (v) dismissed.value = false })
 
-const i18n: Record<string, { message: string; refresh: string; close: string }> = {
-  zh: {
-    message: '发现新版本，是否立即刷新？',
-    refresh: '立即刷新',
-    close: '暂不更新'
+const messages = {
+  'zh-CN': {
+      message: '发现新版本，是否立即刷新？',
+      refresh: '立即刷新',
+      close: '暂不更新'
   },
   'zh-TW': {
-    message: '發現新版本，是否立即重新整理？',
-    refresh: '立即重新整理',
-    close: '暫不更新'
+      message: '發現新版本，是否立即重新整理？',
+      refresh: '立即重新整理',
+      close: '暫不更新'
+  },
+  'en-US': {
+      message: 'A new version is available. Refresh now?',
+      refresh: 'Refresh',
+      close: 'Later'
+  },
+  zh: {
+      message: '发现新版本，是否立即刷新？',
+      refresh: '立即刷新',
+      close: '暂不更新'
   },
   en: {
-    message: 'A new version is available. Refresh now?',
-    refresh: 'Refresh',
-    close: 'Later'
-  }
+      message: 'A new version is available. Refresh now?',
+      refresh: 'Refresh',
+      close: 'Later'
+  },
 }
 
-const t = computed(() => {
-  const currentLang = lang.value || ''
-  const shortLang = currentLang.slice(0, 2)
-  return i18n[currentLang] || i18n[shortLang] || i18n['en']
-})
-
-const refresh = () => {
-  updateServiceWorker(true)
-}
+const { t } = useI18n(messages)
+const refresh = () => updateServiceWorker(true)
 </script>
 
 <template>
