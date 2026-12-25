@@ -1,88 +1,54 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useData, useRoute, withBase } from 'vitepress'
+import { useI18n } from '../utils/i18n'
 
 const props = defineProps({
-  actions: {
-    type: Array,
-    default: null
-  },
-  title: {
-    type: String,
-    default: ''
-  }
+    actions: { type: Array, default: null },
+    title: { type: String, default: '' }
 })
 
-const { frontmatter, lang } = useData()
+const { frontmatter } = useData()
 const route = useRoute()
 
-// 定义内置的多语言词典
-const i18n = {
-  'zh-CN': {
-    import: { title: '⚡️ 快速导入' },
-    download: { title: '🚀 一键导入' }
-  },
-  'zh-TW': {
-    import: { title: '⚡️ 快速匯入' },
-    download: { title: '🚀 一鍵匯入' }
-  },
-  'en': {
-    import: { title: '⚡️ Quick Import' },
-    download: { title: '🚀 One-Click Import' }
-  },
+const messages = {
+    'zh-CN': {
+        import: { title: '⚡️ 快速导入' },
+        download: { title: '🚀 一键导入' }
+    },
+    'zh-TW': {
+        import: { title: '⚡️ 快速匯入' },
+        download: { title: '🚀 一鍵匯入' }
+    },
+    en: {
+        import: { title: '⚡️ Quick Import' },
+        download: { title: '🚀 One-Click Import' }
+    },
 }
 
-// 辅助函数：根据当前路由判断属于哪个页面类型
+const { t, lang } = useI18n(messages)
+
 const pageType = computed(() => {
-  const path = route.path.toLowerCase()
-  if (path.toLowerCase().includes('download')) return 'download'
-  return 'import' // 默认或匹配 import
+    const path = route.path.toLowerCase()
+    return path.includes('download') ? 'download' : 'import'
 })
 
-// 计算最终显示的标题
 const computedTitle = computed(() => {
-  if (props.title) return props.title
-  const currentLang = lang.value || 'zh-CN'
-  const shortLang = currentLang.split('-')[0] // 例如 'en-US' 变 'en'
-  const type = pageType.value
-
-  if (i18n[currentLang]?.[type]?.title) {
-    return i18n[currentLang][type].title
-  }
-  if (i18n[shortLang]?.[type]?.title) {
-    return i18n[shortLang][type].title
-  }
-  if (i18n['en']?.[type]?.title) {
-    return i18n['en'][type].title
-  }
-
-  return i18n['zh-CN'][type].title
+    if (props.title) return props.title
+    return t.value[pageType.value]?.title || t.value.import.title
 })
 
-// 🌟 动态拼接对应语言的跳转链接
 const computedLink = computed(() => {
-  const currentLang = lang.value || 'zh-CN'
-  const shortLang = currentLang.split('-')[0]
+    const currentLang = lang.value || 'zh-CN'
+    const shortLang = currentLang.split('-')[0]
 
-  // 根据语言动态生成路径：
-  // 英文或繁体等非根目录语言加上语言前缀，简体中文(zh-CN)直接用根目录
-  if (shortLang === 'zh' && currentLang !== 'zh-CN') {
-    return `/${currentLang}/Import`
-  }
-  if (shortLang !== 'zh' && shortLang !== 'en') {
-    return `/${shortLang}/Import`
-  }
-  if (shortLang === 'en') {
-    return `/en/Import`
-  }
-
-  // 默认简体中文
-  return `/Import`
+    if (shortLang === 'zh' && currentLang !== 'zh-CN') return `/${currentLang}/Import`
+    if (shortLang === 'en') return `/en/Import`
+    if (shortLang !== 'zh') return `/${shortLang}/Import`
+    return `/Import`
 })
 
-const computedActions = computed(() => {
-  return props.actions || frontmatter.value.actions || []
-})
+const computedActions = computed(() => props.actions || frontmatter.value.actions || [])
 </script>
 
 <template>
