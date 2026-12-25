@@ -22,8 +22,33 @@ import TeamGroups from './components/TeamGroups.vue'
 import UpdateTime from './components/UpdateTime.vue'
 import './style/index.css'
 
-// 彩虹背景动画样式
+// ─────────────────────────────────────────────
+// 彩虹背景动画（仅客户端）
+// ─────────────────────────────────────────────
 let homePageStyle: HTMLStyleElement | undefined
+
+const isHomePage = (relativePath?: string) =>
+    /^(?:index\.md|(?:en|zh-TW)\/index\.md)$/.test(relativePath || '')
+
+function updateHomePageStyle(isHome: boolean) {
+    if (typeof window === 'undefined') return
+
+    if (isHome) {
+        if (homePageStyle) return
+
+        homePageStyle = document.createElement('style')
+        homePageStyle.innerHTML = `
+    :root {
+      animation: rainbow 12s linear infinite
+    }`
+        document.body.appendChild(homePageStyle)
+    } else {
+        if (!homePageStyle) return
+
+        homePageStyle.remove()
+        homePageStyle = undefined
+    }
+}
 
 export default {
     extends: DefaultTheme,
@@ -64,34 +89,22 @@ export default {
         app.component('TeamGroups', TeamGroups)
         app.component('Sponsor', Sponsor)
 
-        // 彩虹背景动画样式
-        const isHomePage = (path: string) =>
-            /^(?:index\.md|(?:en|zh-TW)\/index\.md)$/.test(path)
+        // 仅在客户端监听路由，控制彩虹背景
         if (typeof window !== 'undefined') {
+            // 初始执行一次
+            updateHomePageStyle(isHomePage(router.route.data?.relativePath))
+
+            // 路由变化时更新
             watch(
-                () => router.route.data.relativePath,
+                () => router.route.data?.relativePath,
                 (path) => updateHomePageStyle(isHomePage(path)),
-                { immediate: true }
+                { immediate: false }
             )
+
+            // 可选：用 afterEach 更可靠（部分 VitePress 版本推荐）
+            // router.afterEach((to) => {
+            //     updateHomePageStyle(isHomePage(to.data?.relativePath))
+            // })
         }
-    }
-}
-
-// 彩虹背景动画样式
-function updateHomePageStyle(value: boolean) {
-    if (value) {
-        if (homePageStyle) return
-
-        homePageStyle = document.createElement('style')
-        homePageStyle.innerHTML = `
-    :root {
-      animation: rainbow 12s linear infinite
-    }`
-        document.body.appendChild(homePageStyle)
-    } else {
-        if (!homePageStyle) return
-
-        homePageStyle.remove()
-        homePageStyle = undefined
-    }
+    },
 }
