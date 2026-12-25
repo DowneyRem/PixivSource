@@ -162,14 +162,34 @@ const extractIncludePaths = (content: string): string[] => {
 }
 
 /**
- * 把 include 路径解析为相对于 doc/ 的路径（与 git timestamp 的 key 一致）
- * 例：page = zh-CN/UpdateLog/index.md，include = CommonData.md
- * → zh-CN/UpdateLog/CommonData.md
+ * 把 @include 路径解析为相对于 doc/ 的路径。
+ * 支持：file.md、./file.md、../other/file.md、../../foo/bar.md
+ * 如果解析后跳出 doc/ 目录，则返回 null（调用方应忽略）。
  */
-const resolveIncludeToDocRelative = (pageRelativePath: string, includeSpec: string): string => {
+const resolveIncludeToDocRelative = (
+    pageRelativePath: string,
+    includeSpec: string
+): string | null => {
+    if (!includeSpec) return null
+
+    // 去掉可能的行范围 {1,10} 等（调用方已处理，这里再防御一次）
+    const spec = includeSpec.replace(/\{[^}]*\}$/, '').trim()
+    if (!spec || spec.startsWith('#') || /^[a-z]+:/i.test(spec)) return null
+
     const dir = posix.dirname(pageRelativePath)
-    // 支持 ./file.md、file.md、../other/file.md
-    return posix.normalize(posix.join(dir, includeSpec)).replace(/^(\.\.\/)+/, '')
+    let resolved = posix.normalize(posix.join(dir, spec))
+
+    // 去掉开头的 ./
+    if (resolved.startsWith('./')) {
+        resolved = resolved.slice(2)
+    }
+
+    // 防止跳出 doc/ 根目录
+    if (resolved.startsWith('../') || resolved === '..' || resolved.startsWith('/')) {
+        return null
+    }
+
+    return resolved || null
 }
 
 /**
@@ -198,6 +218,7 @@ const collectMaxTimestamp = (
 
         for (const spec of includeSpecs) {
             const includedRel = resolveIncludeToDocRelative(normalized, spec)
+            if (!includedRel) continue
             const nestedTime = collectMaxTimestamp(timestamps, includedRel, repoRoot, visited)
             if (nestedTime && nestedTime > maxTime) {
                 maxTime = nestedTime
