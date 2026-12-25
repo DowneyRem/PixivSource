@@ -14,11 +14,8 @@ export const markdownConfig: MarkdownOption = {
         const defaultTextRender = md.renderer.rules.text || ((tokens, idx) => tokens[idx].content)
         md.renderer.rules.text = (tokens, idx, options, env, self) => {
             const content = defaultTextRender(tokens, idx, options, env, self)
-            if (EMOJI_REGEX.test(content)) {
-                // 这里用 v-pre 阻止 Vue 编译内联内容，确保安全
-                return content.replace(EMOJI_REGEX, '<span class="emoji-box" v-pre>$1</span>')
-            }
-            return content
+            const replaced = content.replace(EMOJI_REGEX, '<span class="emoji-box" v-pre>$1</span>')
+            return replaced !== content ? replaced : content
         }
 
         // 图片渲染：懒加载 & 异步解码
