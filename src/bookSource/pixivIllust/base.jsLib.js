@@ -255,6 +255,11 @@ function urlSearchManga(name, page) {
 function urlSearchUgoira(name, page) {
     return `https://www.pixiv.net/ajax/search/artworks/${encodeURI(name)}?word=${encodeURI(name)}&order=date_d&mode=all&p=${page}&s_mode=s_tc&type=ugoira&lang=zh`
 }
+
+function urlSearchIllustPremiumPreview(name) {
+    return `https://www.pixiv.net/ajax/bookmarks/premium_preview/illusts?tag=${encodeURI(name)}&lang=zh`
+}
+
 // 完全匹配用户名
 function urlSearchUser(name) {
     return `https://www.pixiv.net/search/users?nick=${encodeURI(name)}&s_mode=s_usr&nick_mf=1`
