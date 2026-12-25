@@ -1,11 +1,11 @@
 MIT + NO CLAUDE License (MITNC-1.0)
 
-**Scope**: This license applies solely to the Markdown (`.md`) documentation files located in the `doc/` directory of this repository.  
+**Scope**: This license applies solely to the Markdown (`.md`) documentation files of this repository.  
 Source code, configuration files, theme files, scripts, components, and all other non-Markdown files in this directory or elsewhere in the project are not covered by this license and remain subject to their own terms (or all rights reserved).
 
 SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
-Copyright (c) 2021-2026 DowneyRem / PixivSource
+Copyright (c) 2021 DowneyRem / PixivSource
 
 Permission is hereby granted, free of charge, to any person or entity —
 EXCEPT any Excluded Party defined below — obtaining a copy of this
