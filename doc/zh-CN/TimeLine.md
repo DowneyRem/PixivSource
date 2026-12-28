@@ -49,17 +49,53 @@ const pagePath = computed(() => page.value.relativePath.replace(/\.md$/, ""));
 
 
 ## 🚀 项目进展
+---
+### 📆 2027 {#2027}
+<br>
+🈚️ 暂无进展
+
+
 ### 📆 2026 {#2026}
 <br>
+
+::: timeline 2026-12-28
+> [!INFO]
+> **Pixiv 书源 [2026 年度总结](Summary/2026.md)**
+:::
+
+::: timeline 2026-12-25
+> [!INFO]
+> **添加 License，全面禁止 Anthropic Claude**
+:::
+
+::: timeline 2026-12-25
+> [!IMPORTANT]
+> **Pixiv 书源 重写登录、退出、登录检测** #295
+:::
+
+::: timeline 2026-12-22
+> [!TIP]
+> **Pixiv 书源 小说互动功能，根据状态实时更新** #294
+:::
+
+::: timeline 2026-11-14
+> [!TIP]
+> **Pixiv 书源 重写搜索作者，支持向后翻页** #294
+:::
 
 ::: timeline 2026-10-30
 > [!NOTE]
 > **FN `.JS` 书源，基础功能完成移植** #290
 :::
 
+::: timeline 2026-10-26
+> [!NOTE]
+> **Pixiv 书源 切换表情：切换开关模式、按钮模式**
+:::
+
 ::: timeline 2026-10-24
-> [!TIP]
-> **Pixiv 书源 移除直连功能**
+> [!IMPORTANT]
+> **Pixiv、Linpx、FN 书源 移除直连功能**
 :::
 
 ::: timeline 2026-10-24
@@ -75,6 +111,11 @@ const pagePath = computed(() => page.value.relativePath.replace(/\.md$/, ""));
 ::: timeline 2026-09-22
 > [!INFO]
 > **开始移植 Linpx `.JS` 书源**
+:::
+
+::: timeline 2026-09-16
+> [!INFO]
+> ⭐️ 项目收藏达到 1024 次
 :::
 
 ::: timeline 2026-07-18
@@ -104,6 +145,11 @@ const pagePath = computed(() => page.value.relativePath.replace(/\.md$/, ""));
 > 添加书架自动收藏小说、追更系列小说
 :::
 
+::: timeline 2026-06-10
+> [!IMPORTANT]
+> Pixiv 书源网站 [开源阅读 软件下载](https://pixivsource.pages.dev/Download) 页面上线
+:::
+
 ::: timeline 2026-06-04
 > [!IMPORTANT]
 > **兼容：轻悦时光**；显示投票，进行投票
@@ -111,7 +157,7 @@ const pagePath = computed(() => page.value.relativePath.replace(/\.md$/, ""));
 
 ::: timeline 2026-05-28
 > [!WARNING]
-> **喵公子删库跑路**，删除了 Beta 版本旧包名的仓库 `mgz0227/legado`、 移除了 Tauri 的仓库 `LegadoTeam/Legado-Tauri`， `LegadoTeam/Legado-Tauri-Release` 的所有代码
+> ~~喵公子删库跑路~~，删除了 Beta 版本旧包名的仓库 `mgz0227/legado`、 移除了 Tauri 的仓库 `LegadoTeam/Legado-Tauri`， `LegadoTeam/Legado-Tauri-Release` 的所有代码
 :::
 
 ::: timeline 2026-05-27
@@ -125,6 +171,11 @@ const pagePath = computed(() => page.value.relativePath.replace(/\.md$/, ""));
 ::: timeline 2026-05-14
 > [!TIP]
 > 备份数据、恢复数据
+:::
+
+::: timeline 2026-05-10
+> [!IMPORTANT]
+> Pixiv 书源网站 [一键导入 阅读资源](https://pixivsource.pages.dev/Import) 页面上线
 :::
 
 ::: timeline 2026-04-02
@@ -163,6 +214,12 @@ const pagePath = computed(() => page.value.relativePath.replace(/\.md$/, ""));
 > 自动拆分超长评论
 :::
 
+::: timeline 2026-01-14
+> [!IMPORTANT]
+> Pixiv 书源网站 Cloudflare Pages 版本已上线，就是你目前看到的这个
+> 当前链接：https://pixivsource.pages.dev
+:::
+
 
 ---
 ### 📆 2025 {#2025}
@@ -179,16 +236,21 @@ const pagePath = computed(() => page.value.relativePath.replace(/\.md$/, ""));
 :::
 
 ::: timeline 2025-11-24
-> [!NOTE]
+> [!IMPORTANT]
 > **书源网站创立，** 就是你目前看到的这个
-> 
-> 前期域名：https://downeyrem.github.io/PixivSource
+> 前期链接：https://downeyrem.github.io/PixivSource
 :::
 
 
 ::: timeline 2025-11-11
 > [!IMPORTANT]
 > **书源仓库移交。从事实上的 maintainer 变成了实际的 maintainer**
+:::
+
+
+::: timeline 2025-11-01
+> [!INFO]
+> **Pixiv 书源频道成立**
 :::
 
 ::: timeline 2025-11-01
