@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useData, withBase } from 'vitepress'
+import SummaryLinks from './SummaryLinks.vue'
 
 type Stat = { title: string; note?: string }
 type RecordItem = { label: string; value: string; detail?: string }
@@ -119,6 +120,8 @@ const yearParts = computed(() => {
           </div>
         </section>
       </template>
+
+      <SummaryLinks />
     </div>
   </div>
 </template>
