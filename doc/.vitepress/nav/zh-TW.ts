@@ -82,7 +82,8 @@ const legadoSidebar: SidebarItem = {
 // ── 開發動態  ──
 const devItems: SidebarItem[] = [
     { text: '📜 更新日誌', link: link('/UpdateLog') },
-    { text: '🚀 项目进展', link: link('/TimeLine') },
+    { text: '🚀 項目進展', link: link('/TimeLine') },
+    { text: '📅 年度總結', link: link('/Summary') },
     { text: '🌱 專案起源', link: link('/Beginning') },
     { text: '🔌 Pixiv Api', link: link('/PixivWebApi') },
     { text: '👥 開發團隊', link: link('/Team') },
