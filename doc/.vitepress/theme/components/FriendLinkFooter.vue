@@ -28,19 +28,30 @@ const showFooter = computed(() => {
             frontmatter.value.friendLink !== false
 })
 
+const showDivider = computed(() => frontmatter.value.layout !== 'page')
+
 function alignToContent() {
     const container = containerRef.value
     if (!container) return
 
     const content = document.querySelector('.VPDoc .vp-doc')
             ?? document.querySelector('.VPContent .VPDoc')
-    if (!content) return
+    const page = content ? null : document.querySelector('.VPPage .sheet')
+    const target = content || page
+    if (!target) {
+        container.style.paddingLeft = ''
+        container.style.paddingRight = ''
+        return
+    }
 
-    const rect = content.getBoundingClientRect()
+    const rect = target.getBoundingClientRect()
+    const style = getComputedStyle(target)
+    const padL = page ? (parseFloat(style.paddingLeft) || 0) : 0
+    const padR = page ? (parseFloat(style.paddingRight) || 0) : 0
     const containerRect = container.parentElement.getBoundingClientRect()
 
-    container.style.paddingLeft = `${Math.max(rect.left - containerRect.left, 0)}px`
-    container.style.paddingRight = `${Math.max(containerRect.right - rect.right, 0)}px`
+    container.style.paddingLeft = `${Math.max(rect.left + padL - containerRect.left, 0)}px`
+    container.style.paddingRight = `${Math.max(containerRect.right - (rect.right - padR), 0)}px`
 }
 
 let ro
@@ -56,7 +67,7 @@ watch(() => route.path, () => nextTick(alignToContent))
 <template>
   <div v-if="showFooter && friendGroups.length > 0" class="fixed-friend-footer">
     <div class="footer-container" ref="containerRef">
-      <hr class="divider" />
+      <hr class="divider" :class="{ spacer: !showDivider }" />
       <div class="footer-header">
         <a :href="withBase(t.url)" class="footer-title">
           <span class="title-emoji">🤝</span>
@@ -130,6 +141,10 @@ watch(() => route.path, () => nextTick(alignToContent))
   border-top: 1px solid var(--vp-c-divider);
   margin-bottom: 24px;
   opacity: 0.5;
+}
+.divider.spacer {
+  border-top-color: transparent;
+  opacity: 1;
 }
 
 .footer-header {
