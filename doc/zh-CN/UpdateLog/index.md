@@ -57,18 +57,17 @@ const pagePath = computed(() => page.value.relativePath.replace(/\.md$/, ""));
 > 内容更全面，排版更精美**
 
 
-## ⚡️ 快速跳转 {#QuickJump}
+### ⚡️ 快速跳转 {#QuickJump}
 <!--@include: CommonJump.md-->
 
-
-## ⏱️ 近期更新 {#Latest}
-<DownloadCard/>
-
-
-## 📚 书源兼容性 {#Compatibility}
+### ✅ 书源兼容性 {#Compatibility}
 `.JSON` / `.JS` 书源同步更新，**请优先使用最新版软件**
 - **JSON 书源**：阅读及其分支、[轻悦时光](https://www.qread.xyz)
 - **JS 书源**：[阅读 T](https://github.com/skybbk1001/legadoT/releases)、[阅读 Beta](https://github.com/legadoteam/legado/releases)、[阅读 NG](https://github.com/joestar817/legado_NG/releases)
+
+
+### ⏱️ 近期更新 {#Latest}
+<DownloadCard/>
 
 
 <!--@include: CommonData.md-->
