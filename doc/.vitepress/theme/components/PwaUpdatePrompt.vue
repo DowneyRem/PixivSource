@@ -115,11 +115,19 @@ const refresh = () => updateServiceWorker(true)
   .pwa-update-prompt {
     left: 16px;
     right: 96px;
-    bottom: 60px;
+    /* 文案换行后条会变高。底边放在两个圆形按钮的中点，再下移半个自身高度，刷新按钮保持竖直居中 */
+    bottom: 85px;
+    translate: 0 50%;
     max-width: none;
+    align-items: center;
     gap: 8px;
     padding: 10px 12px;
     font-size: 13px;
+  }
+
+  .pwa-update-refresh,
+  .pwa-update-close {
+    align-self: center;
   }
 }
 </style>
