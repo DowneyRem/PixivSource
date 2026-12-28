@@ -20,6 +20,7 @@ import PwaUpdatePrompt from './components/PwaUpdatePrompt.vue'
 import Sponsor from './components/Sponsor.vue'
 import TeamGroups from './components/TeamGroups.vue'
 import UpdateTime from './components/UpdateTime.vue'
+import SummaryIndex from './components/SummaryIndex.vue'
 import SummaryYear from './components/SummaryYear.vue'
 import './style/index.css'
 
@@ -89,6 +90,7 @@ export default {
         app.component('ImportRedirect', ImportRedirect)
         app.component('TeamGroups', TeamGroups)
         app.component('Sponsor', Sponsor)
+        app.component('SummaryIndex', SummaryIndex)
         app.component('SummaryYear', SummaryYear)
 
         // 仅在客户端监听路由，控制彩虹背景
