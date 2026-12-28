@@ -61,7 +61,10 @@ const logoSrc = computed(() => {
   box-sizing: border-box;
   width: min(1080px, 100%);
   margin: 0 auto;
-  padding: 56px 60px 48px;
+  padding: 4px 60px 48px;
+}
+.sheet :deep(.summary-links) {
+  margin-top: 28px;
 }
 .sheet * { box-sizing: border-box; }
 
@@ -98,12 +101,12 @@ h1 {
 .kicker b { color: var(--blue-ink); font-weight: 700; }
 
 @media (max-width: 900px) {
-  .sheet { padding: 40px 28px 36px; }
+  .sheet { padding: 0 28px 36px; }
   .masthead img { width: 200px; }
   h1 { font-size: 48px; }
 }
 @media (max-width: 640px) {
-  .sheet { padding: 28px 16px 32px; }
+  .sheet { padding: 0 16px 32px; }
   .masthead img { width: 168px; }
   h1 { font-size: 40px; letter-spacing: 0.04em; }
   .kicker { font-size: 18px; }

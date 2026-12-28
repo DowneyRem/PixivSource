@@ -44,7 +44,7 @@ const href = (link: string | number) => {
 
 <template>
   <section v-if="items.length" class="summary-links">
-    <h2 v-if="indexData?.listTitle">
+    <h2 v-if="indexData?.listTitle && currentLink">
       <em>✦</em>
       <a v-if="currentLink" :href="indexHref">{{ indexData.listTitle }}</a>
       <template v-else>{{ indexData.listTitle }}</template>
