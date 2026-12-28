@@ -10,8 +10,12 @@ const { frontmatter, localeIndex } = useData()
 // 使用 useI18n 替换原来的 translations[localeIndex]
 const { t } = useI18n(friendLinkMessages)
 
-// 英文时加宽一点
-const gridMinWidth = computed(() => localeIndex.value === 'en' ? '160px' : '140px')
+// 英文名称更长。page 布局下简繁中文用同一列宽，避免繁体名称换行时列数不一致。
+const gridMinWidth = computed(() => {
+    if (localeIndex.value === 'en') return '160px'
+    if (frontmatter.value.layout === 'page') return '172px'
+    return '140px'
+})
 
 const friendGroups = computed(() => {
     const lang = localeIndex.value || 'root'
@@ -65,7 +69,7 @@ watch(() => route.path, () => nextTick(alignToContent))
 </script>
 
 <template>
-  <div v-if="showFooter && friendGroups.length > 0" class="fixed-friend-footer">
+  <div v-if="showFooter && friendGroups.length > 0" class="fixed-friend-footer" :class="{ 'is-page': frontmatter.layout === 'page' }">
     <div class="footer-container" ref="containerRef">
       <hr class="divider" :class="{ spacer: !showDivider }" />
       <div class="footer-header">
@@ -206,6 +210,10 @@ watch(() => route.path, () => nextTick(alignToContent))
   display: flex;
   align-items: center;
   min-width: 0;
+  white-space: nowrap;
+}
+.is-page .friend-item {
+  min-width: max-content;
 }
 
 .friend-name span:first-child {
