@@ -335,7 +335,7 @@ const pagePath = computed(() => page.value.relativePath.replace(/\.md$/, ""));
 :::
 
 ::: timeline 2024-03-28
-关注作者：第一次抄了书源的代码，并且成功运行了
+发现：关注作者：第一次抄了书源的代码，并且成功运行了
 :::
 
 ::: timeline 2024-03-25
@@ -352,7 +352,7 @@ const pagePath = computed(() => page.value.relativePath.replace(/\.md$/, ""));
 :::
 
 ::: timeline 2024-02-21
-> [!NOTE]
+> [!INFO]
 > **喵公子正式发布 Beta 版本，并创建了 [Beta 版频道](https://t.me/Legado_Beta)**
 :::
 
@@ -369,6 +369,7 @@ const pagePath = computed(() => page.value.relativePath.replace(/\.md$/, ""));
 ::: timeline 2023-10-04
 > [!WARNING]
 > **阅读正式版 预告停更，坤飞疑似跑路**，撤销原来的蓝奏云链接
+
 > [!NOTE]
 > **喵公子发布了 [新的蓝奏云链接](https://miaogongzi.lanzout.com/b01rgkhhe)，开始发布 Beta 版本**
 > 
@@ -386,11 +387,13 @@ const pagePath = computed(() => page.value.relativePath.replace(/\.md$/, ""));
 :::
 
 ::: timeline 2023-03-20
-阅读恢复 Rhino 引擎，书源再次可用
+> [!NOTE]
+> 阅读恢复 Rhino 引擎，书源再次可用
 :::
 
 ::: timeline 2023-03-09
-阅读回退 Rhino 引擎，短期内不支持ES6，故书源无法使用
+> [!WARNING]
+> 阅读回退 Rhino 引擎，短期内不支持ES6，故书源无法使用
 :::
 
 ::: timeline 2023-02-16
