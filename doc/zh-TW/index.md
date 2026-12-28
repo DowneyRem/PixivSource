@@ -72,6 +72,19 @@ hero:
       text: 💖 打賞
       link: /zh-TW/Sponsor
       
+      
+    - theme: alt
+      text: 📜 更新日誌
+      link: /zh-TW/UpdateLog
+            
+#    - theme: alt
+#      text: 🚀 項目進展
+#      link: /zh-TW/TimeLine
+      
+    - theme: alt
+      text: 📅 年度總結
+      link: /zh-TW/Summary
+      
 
 features:
 #  - icon: 📖

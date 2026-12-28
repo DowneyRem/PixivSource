@@ -73,12 +73,24 @@ hero:
       link: Linpx    
 
     - theme: alt
-      text: ✈️ 频道 
+      text: ✈️ 频道
       link: https://t.me/PixivSource
       
     - theme: alt
       text: 💖 打赏
       link: Sponsor
+      
+    - theme: alt
+      text: 📜 更新日志
+      link: UpdateLog
+            
+#    - theme: alt
+#      text: 🚀 项目进展
+#      link: TimeLine
+      
+    - theme: alt
+      text: 📅 年度总结
+      link: Summary
       
 
 features:
