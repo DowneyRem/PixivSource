@@ -1,0 +1,46 @@
+[
+    {
+        "autoUpdate": true,
+        "customOrder": 1,
+        "id": 1735660800000,
+        "name": "Pixiv",
+        "silentUpdate": false,
+        "type": 0,
+        "update": 1735660800000,
+        "updateInterval": 0,
+        "url": "https://cdn.jsdelivr.net/gh/DowneyRem/PixivSource@main/pixiv.json"
+    },
+    {
+        "autoUpdate": true,
+        "customOrder": 2,
+        "id": 1735660800000,
+        "name": "Linpx",
+        "silentUpdate": false,
+        "type": 0,
+        "update": 1735660800000,
+        "updateInterval": 0,
+        "url": "https://cdn.jsdelivr.net/gh/DowneyRem/PixivSource@main/linpx.json"
+    },
+    {
+        "autoUpdate": true,
+        "customOrder": 3,
+        "id": 1735660800000,
+        "name": "BTSRK",
+        "silentUpdate": false,
+        "type": 1,
+        "update": 1735660800000,
+        "updateInterval": 0,
+        "url": "https://cdn.jsdelivr.net/gh/DowneyRem/PixivSource@main/btsrk.json"
+    },
+    {
+        "autoUpdate": false,
+        "customOrder": 4,
+        "id": 1735660800000,
+        "name": "Books",
+        "silentUpdate": false,
+        "type": 1,
+        "update": 1735660800000,
+        "updateInterval": 0,
+        "url": "https://cdn.jsdelivr.net/gh/DowneyRem/PixivSource@main/books.json"
+    }
+]
