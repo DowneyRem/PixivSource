@@ -3,7 +3,8 @@
   <div :class="[
     'dragon-chat-container',
     { 'align-right': computedConfig.align === 'right' },
-    { 'is-english': isEnglish }
+    { 'is-english': isEnglish },
+    { 'is-compact': compact }
   ]">
     <div class="avatar-wrapper">
       <img :src="withBase(computedConfig.avatar)" :alt="name" class="avatar-img" />
@@ -41,6 +42,7 @@ const props = defineProps({
   badge: { type: String, default: '' },
   icon: { type: String, default: '' },
   align: { type: String, default: 'left' },
+  compact: { type: Boolean, default: false },
   avatarList: {
     type: Array,
     default: () => [
@@ -183,5 +185,14 @@ const computedConfig = computed(() => {
 
 .chat-content :deep(a:hover) {
   text-decoration: underline;
+}
+
+.dragon-chat-container.is-compact {
+  color: var(--ink, var(--vp-c-text-1));
+}
+.dragon-chat-container.is-compact .chat-bubble {
+  background: var(--card, var(--vp-c-bg-soft));
+  border-color: var(--card-line, rgba(93, 155, 157, 0.3));
+  color: var(--ink, var(--vp-c-text-1));
 }
 </style>

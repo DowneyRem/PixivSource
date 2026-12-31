@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useData, withBase } from 'vitepress'
 import SummaryLinks from './SummaryLinks.vue'
+import SummarySponsor, { type SummarySponsorValue } from './SummarySponsor.vue'
 
 type Stat = { title: string; note?: string }
 type RecordItem = { label: string; value: string; detail?: string }
@@ -29,6 +30,7 @@ export type YearSummaryData = {
     months?: Month[]
     threadsTitle?: string
     threads?: Thread[]
+    sponsor?: SummarySponsorValue
 }
 
 const props = defineProps<{ data?: YearSummaryData }>()
@@ -37,6 +39,8 @@ const { frontmatter } = useData()
 const summary = computed(
     () => props.data ?? (frontmatter.value.SummaryYear as YearSummaryData | undefined)
 )
+
+const sponsor = computed(() => summary.value?.sponsor)
 
 const logoSrc = computed(() => {
     const logo = summary.value?.logo
@@ -122,6 +126,7 @@ const yearParts = computed(() => {
       </template>
 
       <SummaryLinks />
+      <SummarySponsor :sponsor="sponsor" />
     </div>
   </div>
 </template>
