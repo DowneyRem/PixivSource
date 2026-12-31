@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { useData, withBase } from 'vitepress'
+import { useData, useRoute, withBase } from 'vitepress'
 import { useI18n } from '../utils/i18n'
 
 const messages = {
@@ -12,6 +12,25 @@ const messages = {
 }
 
 const { t } = useI18n(messages)
+const { site } = useData()
+const route = useRoute()
+
+const isSponsorPage = computed(() => {
+    const base = site.value.base || '/'
+    let path = route.path || '/'
+    if (base !== '/' && path.startsWith(base)) {
+        path = `/${path.slice(base.length)}`
+    }
+    path = path.replace(/\.html$/, '').replace(/\/+$/, '') || '/'
+    return /(?:^|\/)Sponsor$/i.test(path)
+})
+
+const assetSrc = (src) => {
+    if (!src) return ''
+    if (/^(?:[a-z]+:|\/\/|data:)/i.test(src)) return src
+    const normalized = src.startsWith('/') ? src : `/${String(src).replace(/^\.\//, '')}`
+    return withBase(normalized)
+}
 
 const defaultLinks = computed(() => [
     { text: t.value.afdian, icon: '❤️', url: 'https://afdian.com/a/DowneyRem', color: '#946ce6' },
@@ -35,7 +54,10 @@ const props = defineProps({
 })
 
 const resolvedLinks = computed(() => props.links ?? defaultLinks.value)
-const resolvedQrs = computed(() => props.qrs ?? defaultQrs.value)
+const resolvedQrs = computed(() => {
+    if (props.qrs) return props.qrs
+    return isSponsorPage.value ? defaultQrs.value : []
+})
 </script>
 
 
@@ -61,11 +83,11 @@ const resolvedQrs = computed(() => props.qrs ?? defaultQrs.value)
           class="qr-card"
       >
         <div class="qr-header">
-          <img v-if="qr.logo" :src="withBase(qr.logo)" class="qr-logo" />
+          <img v-if="qr.logo" :src="assetSrc(qr.logo)" class="qr-logo" />
           <span class="qr-title">{{ qr.name }}</span>
         </div>
         <div class="qr-body">
-          <img :src="qr.image" :alt="qr.name" class="qr-image" />
+          <img :src="assetSrc(qr.image)" :alt="qr.name" class="qr-image" />
         </div>
         <p v-if="qr.desc" class="qr-desc">{{ qr.desc }}</p>
       </div>
