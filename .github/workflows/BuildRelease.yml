@@ -22,6 +22,9 @@ on:
       - "package.json"
       - ".github/workflows/BuildRelease.yml"
   workflow_dispatch:
+  # 人工在 GitHub 上编辑 Release（说明 / 附件）时，更新频道里已发出的 JSON
+  release:
+    types: [edited]
 
 permissions:
   contents: write
@@ -32,7 +35,10 @@ env:
 
 jobs:
   build:
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
+    outputs:
+      tg_msg_ids: ${{ steps.tg-ids.outputs.ids }}
 
     steps:
       - name: Checkout Code
@@ -124,6 +130,20 @@ jobs:
               rm -f RELEASE_NEXT.md
           fi
 
+      # 创建/覆盖 Release 会改掉正文。先记下频道消息 id，后面才能编辑而不是再发一条。
+      - name: Remember Telegram message ids
+        id: tg-ids
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          IDS=""
+          if BODY=$(gh release view "${{ github.ref_name }}" --json body --jq .body 2>/dev/null); then
+            IDS=$(printf '%s\n' "$BODY" | sed -n 's/.*<!-- telegram-messages:\([0-9][0-9,]*\) -->.*/\1/p' | head -n1)
+          fi
+          echo "ids=${IDS}" >> "$GITHUB_OUTPUT"
+          echo "Remembered telegram message ids: ${IDS:-<none>}"
+
       - name: Create Release
         uses: softprops/action-gh-release@v2
         if: github.ref_type == 'tag'
@@ -136,3 +156,42 @@ jobs:
           files: |
             pixiv.json
             linpx.json
+
+  # 打 Tag 或人工编辑 Release 时，把两个 JSON 各发一条，或按 message_id 改原消息。
+  telegram:
+    needs: build
+    if: >-
+      always() &&
+      (github.ref_type == 'tag' && needs.build.result == 'success' ||
+       github.event_name == 'release' && github.event.action == 'edited' && github.actor != 'github-actions[bot]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v5
+
+      - name: Send or edit Telegram documents
+        id: post
+        continue-on-error: true
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || github.ref_name }}
+          TG_MSG_IDS: ${{ github.ref_type == 'tag' && needs.build.outputs.tg_msg_ids || '' }}
+          TG_NOTES_PATH: dist/notes.md
+        run: |
+          if [ -z "$BOT_TOKEN" ]; then
+            echo "未配置 BOT_TOKEN，跳过"
+            exit 0
+          fi
+          mkdir -p dist
+          gh release download "$TAG" --dir dist --pattern pixiv.json --pattern linpx.json
+          gh release view "$TAG" --json body,tagName > dist/release.json
+          node .github/scripts/telegram-release.mjs dist/release.json dist/pixiv.json dist/linpx.json
+
+      - name: Store Telegram message ids on the release
+        if: steps.post.outcome == 'success' && steps.post.outputs.notes_changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || github.ref_name }}
+        run: gh release edit "$TAG" --notes-file dist/notes.md
