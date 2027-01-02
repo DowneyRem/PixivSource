@@ -1,3 +1,5 @@
+import type { NormalizedRelease, RawRelease } from './releaseModel.ts'
+
 /** 滚动测试标签叫 beta。页面显示发行名里的版本号，链接仍指向原来的 tag。 */
 export const giteeReleaseTag = (tagName: unknown, releaseName: unknown) => {
     const rawTag = String(tagName ?? '')
@@ -86,29 +88,30 @@ const isSourceArchiveAsset = (name: unknown) => {
 }
 
 export const transformGiteeRelease = (
-    item: any,
+    item: RawRelease,
     repoWebUrl: string,
     renderMarkdown: (source: string) => string,
-) => {
-    const rawAssets = item.assets || []
-    const filteredAssets = rawAssets.filter((asset: any) => !isSourceArchiveAsset(asset.name))
-    const isPrerelease = item.prerelease ||
-        ['beta', 'alpha', 'pre'].some((keyword: string) => String(item.tag_name).toLowerCase().includes(keyword))
+): NormalizedRelease => {
+    const rawAssets = Array.isArray(item.assets) ? item.assets : []
+    const filteredAssets = rawAssets.filter((asset) => !isSourceArchiveAsset(asset.name))
+    const isPrerelease = Boolean(item.prerelease) ||
+        ['beta', 'alpha', 'pre'].some((keyword) => String(item.tag_name).toLowerCase().includes(keyword))
     const { rawTag, displayTag } = giteeReleaseTag(item.tag_name, item.name)
-    const latestAssetDate = rawAssets.length
-        ? rawAssets.reduce((latest: string, asset: any) => asset.updated_at > latest ? asset.updated_at : latest, rawAssets[0].updated_at)
-        : null
+    const latestAssetDate = rawAssets.reduce<string | null>((latest, asset) => {
+        if (!asset.updated_at) return latest
+        return !latest || asset.updated_at > latest ? asset.updated_at : latest
+    }, null)
 
     return {
         tag_name: displayTag,
         prerelease: isPrerelease,
-        published_at: latestAssetDate || item.created_at,
+        published_at: latestAssetDate || item.created_at || null,
         body: renderMarkdown(item.body || ''),
         html_url: `${repoWebUrl}/releases/tag/${encodeURIComponent(rawTag)}`,
-        assets: filteredAssets.map((asset: any) => ({
-            id: asset.browser_download_url,
-            name: asset.name,
-            browser_download_url: asset.browser_download_url,
+        assets: filteredAssets.map((asset) => ({
+            id: asset.browser_download_url ?? '',
+            name: asset.name ?? '',
+            browser_download_url: asset.browser_download_url ?? '',
             size: null,
         })),
     }

@@ -1,3 +1,5 @@
+import type { NormalizedRelease, RawRelease } from './releaseModel.ts'
+
 /** 国内先走 furry.pub，再走 Worker，最后才是 api.github.com。每一路等 4 秒。 */
 export const GITHUB_ATTEMPT_TIMEOUT_MS = 4000
 export const GITHUB_API_BASE = 'https://api.github.com/repos/'
@@ -90,21 +92,21 @@ const isSourceArchiveAsset = (name: unknown) => {
 }
 
 export const transformGithubRelease = (
-    item: any,
+    item: RawRelease,
     _repoWebUrl: string,
     renderMarkdown: (source: string) => string,
-) => ({
-    tag_name: item.tag_name,
-    prerelease: item.prerelease,
-    published_at: item.published_at,
+): NormalizedRelease => ({
+    tag_name: item.tag_name ?? '',
+    prerelease: Boolean(item.prerelease),
+    published_at: item.published_at ?? null,
     body: renderMarkdown(item.body || ''),
-    html_url: item.html_url,
-    assets: (item.assets || [])
-        .filter((asset: any) => !isSourceArchiveAsset(asset.name))
-        .map((asset: any) => ({
-            id: asset.id,
-            name: asset.name,
-            browser_download_url: asset.browser_download_url,
-            size: asset.size,
+    html_url: item.html_url ?? '',
+    assets: (Array.isArray(item.assets) ? item.assets : [])
+        .filter((asset) => !isSourceArchiveAsset(asset.name))
+        .map((asset) => ({
+            id: asset.id ?? asset.browser_download_url ?? '',
+            name: asset.name ?? '',
+            browser_download_url: asset.browser_download_url ?? '',
+            size: typeof asset.size === 'number' ? asset.size : null,
         })),
 })

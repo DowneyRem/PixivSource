@@ -13,7 +13,16 @@ import {
     transformGiteeRelease,
 } from './giteeRelease.ts'
 import { RELEASE_PER_PAGE, fetchReleasePage } from './releaseAttempts.ts'
-import { renderMarkdown } from './renderMarkdown'
+import { renderMarkdown } from './renderMarkdown.ts'
+import {
+    isRawRelease,
+    parseReleaseCacheEntry,
+    type NormalizedRelease,
+    type RawRelease,
+    type ReleaseCacheEntry,
+} from './releaseModel.ts'
+
+export type { NormalizedRelease, RawRelease } from './releaseModel.ts'
 
 // ── 类型定义 ──
 export type Platform = 'github' | 'gitee';
@@ -27,7 +36,7 @@ interface PlatformConfig {
     normalizeRepoPath: (url: string) => string | null;
 
     // 转换单个 release（各平台字段差异在这里处理）
-    transformRelease: (item: any, repoWebUrl: string) => any;
+    transformRelease: (item: RawRelease, repoWebUrl: string) => NormalizedRelease;
 
     // 是否需要反转数组（gitee 历史数据是倒序）
     shouldReverse?: boolean;
@@ -68,31 +77,29 @@ const CACHE_PREFIX = 'release-cache:v2:';
 
 const hasStorage = () => typeof localStorage !== 'undefined';
 
-const readEntry = (key: string): { time: number; ttl: number; data: any } | null => {
+const readEntry = (key: string): ReleaseCacheEntry | null => {
     if (!hasStorage()) return null;
     try {
         const raw = localStorage.getItem(CACHE_PREFIX + key);
         if (!raw) return null;
-        const entry = JSON.parse(raw);
-        if (!entry || !Array.isArray(entry.data)) return null;
-        return entry;
+        return parseReleaseCacheEntry(raw);
     } catch {
         return null;
     }
 };
 
-export const readCache = (key: string) => {
+export const readCache = (key: string): NormalizedRelease[] | null => {
     const entry = readEntry(key);
     if (!entry) return null;
     return Date.now() - entry.time < entry.ttl ? entry.data : null;
 };
 
-export const readStaleCache = (key: string) => {
+export const readStaleCache = (key: string): NormalizedRelease[] | null => {
     const entry = readEntry(key);
     return entry ? entry.data : null;
 };
 
-export const writeCache = (key: string, data: any, ttl: number) => {
+export const writeCache = (key: string, data: readonly NormalizedRelease[], ttl: number) => {
     if (!hasStorage()) return;
     try {
         localStorage.setItem(CACHE_PREFIX + key, JSON.stringify({ time: Date.now(), ttl, data }));
@@ -101,17 +108,17 @@ export const writeCache = (key: string, data: any, ttl: number) => {
     }
 };
 
-export const fetchAllReleases = async (repoUrlOrApiUrl: string): Promise<any[]> => {
+export const fetchAllReleases = async (repoUrlOrApiUrl: string): Promise<RawRelease[]> => {
     if (!repoUrlOrApiUrl) throw new Error('仓库路径解析失败')
 
     const meta = resolveRepoMeta(repoUrlOrApiUrl)
     if (!meta) throw new Error('仓库路径解析失败')
 
     const config = PLATFORM_CONFIGS[meta.platform]
-    const releases: any[] = []
+    const releases: RawRelease[] = []
 
     for (let page = 1; page <= MAX_RELEASE_PAGES; page++) {
-        let pageData: any[]
+        let pageData: unknown[]
 
         try {
             pageData = await fetchReleasePage(meta.platform, meta.repoPath, page)
@@ -121,7 +128,7 @@ export const fetchAllReleases = async (repoUrlOrApiUrl: string): Promise<any[]> 
             break
         }
 
-        releases.push(...pageData)
+        releases.push(...pageData.filter(isRawRelease))
         if (pageData.length < RELEASE_PER_PAGE) break
     }
 
@@ -157,11 +164,18 @@ export const CACHE_TTL = {
 } as const;
 
 // 兼容 transformReleases（很多地方可能还在使用）
-export const transformReleases = (rawData: any, platform: Platform, repoWebUrl?: string) => {
+export const transformReleases = (
+    rawData: unknown,
+    platform: Platform,
+    repoWebUrl?: string,
+): NormalizedRelease[] => {
     const config = PLATFORM_CONFIGS[platform];
     if (!config) {
         console.warn(`[transformReleases] Unsupported platform: ${platform}`);
         return [];
     }
-    return (Array.isArray(rawData) ? rawData : []).map((item: any) => config.transformRelease(item, repoWebUrl || ''));
+    if (!Array.isArray(rawData)) return [];
+    return rawData
+        .filter(isRawRelease)
+        .map((item) => config.transformRelease(item, repoWebUrl || ''));
 };

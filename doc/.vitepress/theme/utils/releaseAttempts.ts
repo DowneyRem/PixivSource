@@ -32,7 +32,7 @@ export const takeFirstJsonArray = async (
     candidates: readonly ReleaseCandidate[],
     platform: string,
     deps: ReleaseAttemptDeps,
-): Promise<{ ok: true, data: any[] } | { ok: false, error: unknown }> => {
+): Promise<{ ok: true, data: unknown[] } | { ok: false, error: unknown }> => {
     const deadline = deps.now() + deps.totalTimeoutMs
     let lastError: unknown = null
 
@@ -74,7 +74,7 @@ export const fetchReleasePage = async (
     platform: ReleasePlatform,
     repoPath: string,
     page: number
-): Promise<any[]> => {
+): Promise<unknown[]> => {
     const attempts = buildReleaseCandidates(platform, repoPath, page, RELEASE_PER_PAGE)
     const result = await takeFirstJsonArray(attempts, platform, {
         // 必须直接调用 fetch。赋给对象再调用会丢掉 Window，浏览器抛 Illegal invocation。
