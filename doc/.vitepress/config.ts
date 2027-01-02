@@ -1,4 +1,4 @@
-import { defineConfig, type HeadConfig } from "vitepress"
+import { defineConfig } from "vitepress"
 import { withPwa } from '@vite-pwa/vitepress'
 
 // 导入拆分出的各个子配置文件
@@ -48,17 +48,11 @@ export default withPwa(defineConfig({
     themeConfig: {
         logo: `${BASE}favicon.png`,
         // siteTitle: false,   // 隐藏站点标题
-        outline: {
-            level: [2, 3],     // H2 H3 标题
-        },
         socialLinks: [
             { icon: "github", link: "https://github.com/DowneyRem/PixivSource" },
             { icon: "codeberg", link: "https://codeberg.org/DowneyRem/PixivSource" },
             { icon: "telegram", link: "https://t.me/PixivSource" },
         ],
-        editLink: {
-            pattern: "https://github.com/DowneyRem/PixivSource/blob/main/doc/:path",
-        },
         // footer: {
         //     copyright: `Copyright © 2025-${new Date().getFullYear()} <a href="https://github.com/DowneyRem/PixivSource">PixivSource</a> All rights reserved.`
         // },
