@@ -1,4 +1,4 @@
-/** buildEnd 写出的页面路由表。404 页运行时读取，和 _redirects 同源。 */
+/** 页面路由表文件名。生产由 buildEnd 按 HTML 写出，和 _redirects 同源。开发服务器由 pageRoutesDevPlugin 按源页面现算。 */
 export const pageRoutesFile = 'page-routes.json'
 
 type RouteConfig = {

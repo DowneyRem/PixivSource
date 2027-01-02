@@ -9,6 +9,7 @@ import { cnThemeConfig } from "./themeConfig"
 import { markdownConfig } from './markdownConfig'
 import { transformPageData } from './gitTime'
 import { getBuildEndHook } from './buildEndConfig'
+import { pageRoutesDevPlugin, pageSourceExclude, pageSourceRewrites } from './pageRoutesDevPlugin'
 import { transformSitemapItems } from './sitemapConfig'
 
 
@@ -24,19 +25,16 @@ export default withPwa(defineConfig({
     lang: "zh-CN",
     base: BASE,
     cleanUrls: true,
-    srcExclude: [
-        '**/*Common*.md',
-        '**/*ReadMe*.md',
-        '**/*README*.md',
-        '**/*LICENSE*.md',
-    ],
+    // 排除规则和 rewrite 同时给开发服务器的 page-routes.json 用
+    srcExclude: pageSourceExclude,
     ignoreDeadLinks: false,
     appearance: true,
     lastUpdated: true,
 
     head: getHeadConfig(BASE),
-    rewrites: {
-        'zh-CN/:path*': ':path*'
+    rewrites: pageSourceRewrites,
+    vite: {
+        plugins: [pageRoutesDevPlugin()],
     },
     locales: localesConfig,
     markdown: markdownConfig,

@@ -21,7 +21,7 @@ onMounted(async () => {
     const data: unknown = await response.json()
     if (isStringArray(data)) pageRoutes.value = data
   } catch {
-    // 开发服务器没有 buildEnd 写出的路由表
+    // 路由表没读到时按普通 404 显示
   }
 })
 
