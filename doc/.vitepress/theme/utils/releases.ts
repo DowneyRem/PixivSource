@@ -1,3 +1,4 @@
+import { RELEASE_PER_PAGE, fetchReleasePage } from './releaseAttempts.ts'
 import { renderMarkdown } from './renderMarkdown'
 
 // ── 类型定义 ──
@@ -25,10 +26,7 @@ export interface RepoMeta {
     webUrl: string;
 }
 
-const RELEASE_PER_PAGE = 100
 const MAX_RELEASE_PAGES = 5
-const REQUEST_TIMEOUT_MS = 8000
-const TOTAL_FETCH_TIMEOUT_MS = 15000
 
 /**
  * 解析仓库路径（owner/repo），保留大小写并移除 .git 后缀。
@@ -198,76 +196,6 @@ export const writeCache = (key: string, data: any, ttl: number) => {
         // localStorage 满了或被禁用时静默忽略，不影响正常展示
     }
 };
-
-// ── Release 请求 ──
-const encodeRepoPath = (repoPath: string) =>
-    repoPath.split('/').map((part) => encodeURIComponent(part)).join('/')
-
-const buildReleaseCandidateUrls = (
-    platform: Platform,
-    repoPath: string,
-    page: number,
-    perPage: number
-): string[] => {
-    const encodedRepoPath = encodeRepoPath(repoPath)
-    const query = `per_page=${perPage}&page=${page}`
-
-    if (platform === 'gitee') {
-        return [
-            `https://gitee.com/api/v5/repos/${encodedRepoPath}/releases?${query}`,
-        ]
-    }
-
-    return [
-        `https://githubdl.furry.pub/https://api.github.com/repos/${encodedRepoPath}/releases?${query}`,
-        `https://legado-repo.tnt-wwxs-tz.workers.dev/?platform=github&repo=${encodeURIComponent(repoPath)}&per_page=${perPage}&page=${page}`,
-        `https://api.github.com/repos/${encodedRepoPath}/releases?${query}`,
-    ]
-}
-
-const fetchReleasePage = async (
-    platform: Platform,
-    repoPath: string,
-    page: number
-): Promise<any[]> => {
-    const attempts = buildReleaseCandidateUrls(platform, repoPath, page, RELEASE_PER_PAGE)
-    const deadline = Date.now() + TOTAL_FETCH_TIMEOUT_MS
-    let lastError: unknown = null
-
-    for (const url of attempts) {
-        const remaining = deadline - Date.now()
-        if (remaining <= 0) break
-
-        try {
-            const res = await fetch(url, {
-                headers: {
-                    'User-Agent': 'Legado-Download-Page',
-                    'Accept': 'application/json'
-                },
-                cache: 'no-store',
-                signal: AbortSignal.timeout(Math.min(REQUEST_TIMEOUT_MS, remaining))
-            })
-
-            if (!res.ok) {
-                lastError = new Error(`HTTP ${res.status}`)
-                console.warn(`[失败 ${platform}]`, url.substring(0, 60), `HTTP ${res.status}`)
-                continue
-            }
-
-            const data = await res.json()
-            if (Array.isArray(data)) return data
-
-            lastError = new Error('响应不是数组')
-            console.warn(`[失败 ${platform}]`, url.substring(0, 60), '响应不是数组')
-        } catch (e) {
-            lastError = e
-            console.warn(`[失败 ${platform}]`, url.substring(0, 60), (e as Error)?.message)
-        }
-    }
-
-    const reason = lastError instanceof Error ? `: ${lastError.message}` : ''
-    throw new Error(`所有通道均失败: ${platform}/${repoPath} (page=${page})${reason}`)
-}
 
 export const fetchAllReleases = async (repoUrlOrApiUrl: string): Promise<any[]> => {
     if (!repoUrlOrApiUrl) throw new Error('仓库路径解析失败')
