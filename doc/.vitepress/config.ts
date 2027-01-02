@@ -7,7 +7,8 @@ import { getHeadConfig, getTransformHead } from './headConfig'
 import { localesConfig } from './localesConfig'
 import { cnThemeConfig } from "./themeConfig.js"
 import { markdownConfig } from './markdownConfig'
-import { transformPageData, getBuildEndHook, transformSitemapItems } from './hooksConfig'
+import { transformPageData } from './gitTime'
+import { getBuildEndHook, transformSitemapItems } from './hooksConfig'
 import { sitePageRoutesPlugin } from './routesPlugin'
 
 
