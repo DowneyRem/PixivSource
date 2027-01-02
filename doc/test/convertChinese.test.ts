@@ -6,10 +6,10 @@ import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { Converter } from 'opencc-js'
-import { convertMarkdown } from '../scripts/ConvertChinese.js'
+import { convertMarkdown } from '../scripts/convertChinese.js'
 
 const tw = Converter({ from: 'cn', to: 'twp' })
-const scriptPath = fileURLToPath(new URL('../scripts/ConvertChinese.js', import.meta.url))
+const scriptPath = fileURLToPath(new URL('../scripts/convertChinese.js', import.meta.url))
 
 describe('convertMarkdown', () => {
     it('转换正文和 frontmatter 的值，链接改到繁体路由', () => {
@@ -107,9 +107,9 @@ describe('convertMarkdown', () => {
     })
 })
 
-describe('ConvertChinese 入口', () => {
+describe('convertChinese 入口', () => {
     it('被导入时不执行整库转换', () => {
-        const fileUrl = new URL('../scripts/ConvertChinese.js', import.meta.url).href
+        const fileUrl = new URL('../scripts/convertChinese.js', import.meta.url).href
         const result = spawnSync(
             process.execPath,
             ['--input-type=module', '-e', `import { convertMarkdown } from ${JSON.stringify(fileUrl)}; if (typeof convertMarkdown !== 'function') process.exit(2)`],

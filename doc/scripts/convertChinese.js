@@ -1,9 +1,9 @@
 /**
- * ConvertChinese.js
+ * convertChinese.js
  * 将 doc/zh-CN/ 目录下的简体中文 .md 文件转换为繁体中文输出到 doc/zh-TW/ 目录
  *
  * 用法：
- * node doc/scripts/ConvertChinese.js
+ * node doc/scripts/convertChinese.js
  * （已在 package.json 中配置为 docs:convert / predocs:build / predocs:dev 脚本）
  */
 

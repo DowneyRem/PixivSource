@@ -24,7 +24,7 @@
     "build:bookSource": "tsx scripts/BuildBookSource.ts",
     "build:rssSource": "tsx scripts/BuildRssSource.ts",
 
-    "docs:convert": "node doc/scripts/ConvertChinese.js",
+    "docs:convert": "node doc/scripts/convertChinese.js",
 
     "predocs:dev": "pnpm run docs:convert",
     "docs:dev": "vitepress dev doc --host",
