@@ -48,5 +48,7 @@ describe('buildEnd page routes', () => {
 
         const headers = fs.readFileSync(path.join(outDir, '_headers'), 'utf8')
         assert.match(headers, new RegExp(`/${escapeRegExp(pageRoutesFile)}\\n  Cache-Control: no-cache`))
+        assert.match(headers, /\/Download\n {2}Cache-Control: no-cache, no-store, must-revalidate/)
+        assert.match(headers, /\/\*\.html\n {2}Cache-Control: no-cache, no-store, must-revalidate/)
     })
 })

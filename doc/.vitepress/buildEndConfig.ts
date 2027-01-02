@@ -33,7 +33,8 @@ const buildHeaders = (pageUrls: string[]) => {
         .map(url => `${url}\n${HTML_CACHE_HEADERS}`)
         .join('\n\n')
 
-    return `# 1. 网页 HTML 路由：禁止缓存，确保每次访问都是最新版本
+    return `# 1. 网页 HTML：不进 CDN 和浏览器 HTTP 缓存，在线访问始终向源站要最新文档。
+# Service Worker 另存短时离线副本，只在请求失败时使用，慢网不能拿它顶上。
 ${pageRules}
 
 # 直接访问 .html 文件时同样禁止缓存
