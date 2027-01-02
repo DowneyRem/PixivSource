@@ -2,7 +2,12 @@ import type { SiteConfig } from 'vitepress'
 import { execFile } from 'child_process'
 import { promisify } from 'util'
 import fs from 'fs'
-import { join, relative, posix } from 'path'
+import { join, relative } from 'path'
+import {
+    collectMaxTimestamp,
+    normalizePath,
+    resolvePageRelativePath,
+} from './docTimestamp'
 
 const execFileAsync = promisify(execFile)
 
@@ -12,8 +17,6 @@ type GitInfo = {
 }
 
 const GIT_TIMESTAMP_PREFIX = '__VITEPRESS_GIT_TIMESTAMP__'
-const zhTwPrefix = 'zh-TW/'
-const zhCnPrefix = 'zh-CN/'
 
 let gitInfoPromise: Promise<GitInfo> | null = null
 const lastUpdatedDisabledCache = new Map<string, boolean>()
@@ -23,30 +26,6 @@ const fileContentCache = new Map<string, string | null>()
 
 // 单次构建内缓存有效更新时间（避免同一文件被多次作为顶层或 include 时重复递归）
 const effectiveTimestampCache = new Map<string, number | null>()
-
-const normalizePath = (filePath: string) => filePath.replace(/\\/g, '/').replace(/^\/+/, '')
-
-const resolvePageRelativePath = (url: string): string | null => {
-    let route = url
-    try {
-        route = decodeURIComponent(url)
-    } catch {}
-
-    route = route.replace(/^https?:\/\/[^/]+/i, '').replace(/^\/+/, '')
-    if (!route) return `${zhCnPrefix}index.md`
-
-    const candidate = route.endsWith('/') ? `${route}index.md` : `${route}.md`
-    if (
-        candidate.startsWith(zhTwPrefix) ||
-        candidate.startsWith(zhCnPrefix) ||
-        candidate.startsWith('en/')
-    ) {
-        return candidate
-    }
-
-    // 默认语言 zh-CN 通过 rewrites 去掉前缀，需要还原到 zh-CN/ 源文件
-    return `${zhCnPrefix}${candidate}`
-}
 
 /**
  * 一次 `git log` 批量读取 doc/ 下每个文件的最近提交时间（毫秒）。
@@ -116,19 +95,6 @@ const loadGitInfo = (): Promise<GitInfo> => {
     return gitInfoPromise
 }
 
-const getTimestampForRelativePath = (timestamps: Map<string, number>, relativePath: string): number | null => {
-    const normalized = normalizePath(relativePath)
-    const ownTimestamp = timestamps.get(`doc/${normalized}`)
-    if (ownTimestamp) return ownTimestamp
-
-    if (normalized.startsWith(zhTwPrefix)) {
-        const zhCnPath = `${zhCnPrefix}${normalized.slice(zhTwPrefix.length)}`
-        return timestamps.get(`doc/${zhCnPath}`) ?? null
-    }
-
-    return null
-}
-
 /** 单次构建内缓存读取文件内容 */
 const readFileCached = (repoRoot: string | null, relativePath: string): string | null => {
     const key = normalizePath(relativePath)
@@ -168,91 +134,6 @@ const isLastUpdatedDisabled = (repoRoot: string | null, relativePath: string): b
     return disabled
 }
 
-// ─────────────────────────────────────────────
-// 解析 <!--@include: ... --> 并递归计算有效更新时间
-// ─────────────────────────────────────────────
-
-/** 从 Markdown 内容中提取所有 @include 的路径（去掉可选的行范围 {start,end}） */
-const INCLUDE_RE = /<!--@include:\s*([^>\s{]+)(?:\{[^}]*\})?\s*-->/g
-
-const extractIncludePaths = (content: string): string[] => {
-    const paths: string[] = []
-    let match: RegExpExecArray | null
-    // 重置 lastIndex，避免多次调用时状态污染
-    INCLUDE_RE.lastIndex = 0
-    while ((match = INCLUDE_RE.exec(content)) !== null) {
-        const spec = match[1].trim()
-        if (spec) paths.push(spec)
-    }
-    return paths
-}
-
-/**
- * 把 @include 路径解析为相对于 doc/ 的路径。
- * 支持：file.md、./file.md、../other/file.md、../../foo/bar.md
- * 如果解析后跳出 doc/ 目录，则返回 null（调用方应忽略）。
- */
-const resolveIncludeToDocRelative = (
-    pageRelativePath: string,
-    includeSpec: string
-): string | null => {
-    if (!includeSpec) return null
-
-    // 去掉可能的行范围 {1,10} 等（调用方已处理，这里再防御一次）
-    const spec = includeSpec.replace(/\{[^}]*\}$/, '').trim()
-    if (!spec || spec.startsWith('#') || /^[a-z]+:/i.test(spec)) return null
-
-    const dir = posix.dirname(pageRelativePath)
-    let resolved = posix.normalize(posix.join(dir, spec))
-
-    // 去掉开头的 ./
-    if (resolved.startsWith('./')) {
-        resolved = resolved.slice(2)
-    }
-
-    // 防止跳出 doc/ 根目录
-    if (resolved.startsWith('../') || resolved === '..' || resolved.startsWith('/')) {
-        return null
-    }
-
-    return resolved || null
-}
-
-/**
- * 递归收集页面自身 + 所有被 @include 文件（含嵌套）的最新 Git 时间
- * @param visited 已访问路径集合，防止循环引用
- */
-const collectMaxTimestamp = (
-    timestamps: Map<string, number>,
-    relativePath: string,
-    repoRoot: string | null,
-    visited: Set<string> = new Set()
-): number | null => {
-    const normalized = normalizePath(relativePath)
-    if (visited.has(normalized)) return null
-    visited.add(normalized)
-
-    const ownTime = getTimestampForRelativePath(timestamps, normalized)
-    let maxTime = ownTime ?? 0
-
-    if (!repoRoot) return ownTime
-
-    const content = readFileCached(repoRoot, normalized)
-    if (content) {
-        const includeSpecs = extractIncludePaths(content)
-        for (const spec of includeSpecs) {
-            const includedRel = resolveIncludeToDocRelative(normalized, spec)
-            if (!includedRel) continue
-            const nestedTime = collectMaxTimestamp(timestamps, includedRel, repoRoot, visited)
-            if (nestedTime && nestedTime > maxTime) {
-                maxTime = nestedTime
-            }
-        }
-    }
-
-    return maxTime > 0 ? maxTime : null
-}
-
 /**
  * 对外接口：获取页面的有效更新时间（自身 + 所有递归被包含文件中的最大值）
  * 带缓存，单次构建内相同路径只计算一次
@@ -266,7 +147,11 @@ const getEffectiveTimestamp = (
     if (effectiveTimestampCache.has(key)) {
         return effectiveTimestampCache.get(key)!
     }
-    const result = collectMaxTimestamp(timestamps, relativePath, repoRoot)
+    const result = collectMaxTimestamp(
+        timestamps,
+        relativePath,
+        (path) => readFileCached(repoRoot, path)
+    )
     effectiveTimestampCache.set(key, result)
     return result
 }
