@@ -70,16 +70,21 @@ export const getPwaConfig = (base: string) => {
             globPatterns: ['**/*.{css,js,ico,woff2}'], // 只预缓存体积小且带哈希的脚本/样式与字体；图片走下方 runtimeCaching，避免首次安装下载几十 MB 图片
             runtimeCaching: [
                 {
-                    // 【新增】针对 HTML 页面使用 NetworkFirst 策略
+                    // 在线时一直等网络，返回源站最新 HTML，并更新下面的离线副本。
+                    // 只有 fetch 失败（离线、DNS、连接被重置）才读这份副本。
+                    // 不要加 networkTimeoutSeconds：超时回退会在慢网上直接给出旧文档，
+                    // 和 _headers 的 HTML no-store 对着干。
                     urlPattern: ({ request }) => request.destination === 'document',
                     handler: 'NetworkFirst',
                     options: {
-                        cacheName: 'html-cache',
+                        cacheName: 'html-offline',
                         expiration: {
                             maxEntries: 10,
-                            maxAgeSeconds: 60 * 60 * 24, // 24小时后过期
+                            maxAgeSeconds: 60 * 60 * 24, // 离线副本保留 24 小时，不是在线新鲜度
                         },
-                        networkTimeoutSeconds: 5, // 5秒内没网才用缓存
+                        cacheableResponse: {
+                            statuses: [200],
+                        },
                     },
                 },
                 {
