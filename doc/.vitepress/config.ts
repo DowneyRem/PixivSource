@@ -5,7 +5,7 @@ import { withPwa } from '@vite-pwa/vitepress'
 import { getPwaConfig } from './pwaConfig'
 import { getHeadConfig, getTransformHead } from './headConfig'
 import { localesConfig } from './localesConfig'
-import { cnThemeConfig } from "./themeConfig.js"
+import { cnThemeConfig } from "./themeConfig"
 import { markdownConfig } from './markdownConfig'
 import { transformPageData } from './gitTime'
 import { getBuildEndHook } from './buildEndConfig'

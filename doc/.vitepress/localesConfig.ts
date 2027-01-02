@@ -1,5 +1,5 @@
 import { localeNav } from './nav/index'
-import { cnThemeConfig, twThemeConfig, enThemeConfig } from "./themeConfig.js"
+import { cnThemeConfig, twThemeConfig, enThemeConfig } from "./themeConfig"
 
 
 export const localesConfig = {
