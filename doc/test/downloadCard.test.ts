@@ -25,11 +25,7 @@ describe('DownloadCard', () => {
         assert.match(source, /defineProps<\{/)
         assert.match(source, /release\?: NormalizedRelease \| null/)
         assert.equal(source.includes('cardItem.changelog'), false)
-        assert.equal(source.includes('v-html="cardItem.changelog"'), false)
-        assert.match(source, /v-html="displayRelease\.body"/)
-        assert.deepEqual(
-            [...source.matchAll(/v-html="([^"]+)"/g)].map((match) => match[1]),
-            ['displayRelease.body'],
-        )
+        assert.equal(source.includes('v-html'), false)
+        assert.match(source, /<SafeHtml :html="displayRelease\.body" \/>/)
     })
 })

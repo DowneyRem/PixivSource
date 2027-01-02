@@ -2,12 +2,13 @@
 import { computed } from 'vue'
 import { useData, withBase } from 'vitepress'
 import { useI18n } from '../utils/i18n'
+import SafeHtml from './SafeHtml.vue'
 
 const { frontmatter, localeIndex } = useData()
 const teamGroups = computed(() => frontmatter.value.teamGroups || [])
 const { t } = useI18n()
 
-const isSvg = (icon) => icon?.trim().startsWith('<svg')
+const isSvg = (icon: unknown) => typeof icon === 'string' && icon.trim().startsWith('<svg')
 const isIconify = (icon) => icon?.includes(':') && !icon.startsWith('http')
 const resolvePath = (path) =>
         !path ? 'https://www.github.com/github.png'
@@ -59,7 +60,9 @@ const resolveSponsorLink = (link) => {
                   :title="site.name"
               >
                 <span class="site-icon">
-                  <span v-if="isSvg(site.icon)" v-html="site.icon" class="svg-inner" />
+                  <span v-if="isSvg(site.icon)" class="svg-inner">
+                    <SafeHtml :html="site.icon" profile="svg" />
+                  </span>
                   <img
                       v-else-if="isIconify(site.icon)"
                       :src="`https://api.iconify.design/${site.icon.replace(':', '/')}.svg?color=currentColor`"

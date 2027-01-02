@@ -46,6 +46,7 @@
 import { computed, nextTick, onMounted, ref, useSSRContext, watch } from 'vue'
 import { useData, withBase } from 'vitepress'
 import { useI18n } from '../utils/i18n'
+import SafeHtml from './SafeHtml.vue'
 import {
   resolveRepoMeta,
   transformReleases,
@@ -317,7 +318,9 @@ const navToRepo = () => {
             </span>
           </div>
           <div class="changelog-body" :class="{ 'is-open': logExpanded }">
-            <div class="markdown-render" v-html="displayRelease.body"></div>
+            <div class="markdown-render">
+              <SafeHtml :html="displayRelease.body" />
+            </div>
           </div>
         </div>
 
