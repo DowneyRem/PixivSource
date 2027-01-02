@@ -25,18 +25,5 @@ export const markdownConfig: MarkdownOption = {
             token.attrSet('decoding', 'async')
             return self.renderToken(tokens, idx, options)
         }
-
-        // 站内链接过滤器
-        const defaultRender = md.renderer.rules.link_open || ((tokens, idx, options, env, self) => self.renderToken(tokens, idx, options))
-        md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
-            const hrefIndex = tokens[idx].attrIndex("href")
-            if (hrefIndex >= 0) {
-                const hrefAttr = tokens[idx].attrs![hrefIndex]
-                if (hrefAttr[1].startsWith("https://loyc.xyz/b/cdx.html?src=")) {
-                    hrefAttr[1] = hrefAttr[1].replace("https://loyc.xyz/b/cdx.html?src=", "")
-                }
-            }
-            return defaultRender(tokens, idx, options, env, self)
-        }
     }
 }
