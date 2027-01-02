@@ -1,14 +1,34 @@
 import type { HeadConfig } from 'vitepress'
 
+export const GA_MEASUREMENT_ID = 'G-MJW9QDKTDH'
+
+export const googleAnalyticsSnippet = (measurementId: string) => `
+window.dataLayer = window.dataLayer || [];
+window.gtag = function () { window.dataLayer.push(arguments); };
+window.gtag('js', new Date());
+window.gtag('config', '${measurementId}');
+function loadGoogleAnalytics() {
+    var script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://www.googletagmanager.com/gtag/js?id=${measurementId}';
+    document.head.appendChild(script);
+}
+function scheduleGoogleAnalytics() {
+    if (window.requestIdleCallback) window.requestIdleCallback(loadGoogleAnalytics, { timeout: 2000 });
+    else loadGoogleAnalytics();
+}
+if (document.readyState === 'complete') scheduleGoogleAnalytics();
+else window.addEventListener('load', scheduleGoogleAnalytics, { once: true });
+`.trim()
+
 export const getHeadConfig = (base: string): HeadConfig[] => [
     ['meta', { name: 'keywords', content: 'Pixiv 小说, Pixiv 阅读, Pixiv 书源, 阅读书源, Legado 书源, 开源阅读 Pixiv 书源, Pixiv 小说阅读器, 阅读3书源, Pixiv Source, Pixiv BookSource' }],
     ['link', { rel: 'icon', type: 'image/png', sizes: '64x64', href: `${base}favicon.png` }],
     ["link", { rel: "apple-touch-icon", sizes: '180x180', href: `${base}favicon-180x180.png` }],
     ['link', { rel: 'icon', type: 'image/png', sizes: '192x192', href: `${base}favicon-192x192.png` }],
-    ["link", { rel: "preconnect", href: "https://www.googletagmanager.com" }],
-    ["link", { rel: "preconnect", href: "https://www.google-analytics.com" }],
-    ["script", { async: "", src: "https://www.googletagmanager.com/gtag/js?id=G-MJW9QDKTDH" }],
-    ["script", {}, `window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag("js", new Date()); gtag("config", "G-MJW9QDKTDH");`],
+    // 国内经常连不上 Google。预连接，以及 head 里的 async 脚本，都会拖住 document load。
+    // 先排队 page_view，等 load 之后再插入 gtag.js，连不上时页面本身已经可用。
+    ['script', {}, googleAnalyticsSnippet(GA_MEASUREMENT_ID)],
 ]
 
 export const getTransformHead = (isCF: boolean, isGitHub: boolean, canonicalBase: string) => {
