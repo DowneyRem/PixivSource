@@ -31,7 +31,7 @@ export const getHeadConfig = (base: string): HeadConfig[] => [
     ['script', {}, googleAnalyticsSnippet(GA_MEASUREMENT_ID)],
 ]
 
-export const getTransformHead = (isCF: boolean, isGitHub: boolean, canonicalBase: string) => {
+export const getTransformHead = (canonicalBase: string) => {
     return ({ pageData }) => {
         const path = pageData.relativePath
             .replace(/index\.md$/, '')
@@ -46,12 +46,6 @@ export const getTransformHead = (isCF: boolean, isGitHub: boolean, canonicalBase
             ['meta', { property: 'og:description', content: ogDesc }],
         ]
 
-        if (isGitHub && !isCF) {
-            heads.push(
-                ['meta', { 'http-equiv': 'refresh', content: `0; url=${canonicalUrl}` }],
-                ['script', {}, `window.location.replace("${canonicalUrl}")`]
-            )
-        }
         return heads
     }
 }

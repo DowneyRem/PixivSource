@@ -47,7 +47,7 @@ export default withPwa(defineConfig({
     markdown: markdownConfig,
     transformPageData,
     buildEnd: getBuildEndHook(isCF),
-    transformHead: getTransformHead(isCF, isGitHub, CANONICAL_BASE),
+    transformHead: getTransformHead(CANONICAL_BASE),
 
     // 顶层全局通用主题配置
     themeConfig: {

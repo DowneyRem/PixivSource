@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pixiv 书源已迁移</title>
+  <link rel="canonical" href="https://pixivsource.pages.dev/">
+  <meta name="robots" content="noindex">
+</head>
+<body>
+  <p>Pixiv 书源文档已迁到 <a id="redirect" href="https://pixivsource.pages.dev/">pixivsource.pages.dev</a>。</p>
+  <script>
+    (function () {
+      var base = "/PixivSource"
+      var path = location.pathname
+      if (path === base || path === base + "/") path = "/"
+      else if (path.indexOf(base + "/") === 0) path = path.slice(base.length)
+      path = path.replace(/\/index\.html$/, "/")
+      path = path.replace(/\.html$/, "")
+      if (!path || path.charAt(0) !== "/") path = "/" + (path || "")
+      var target = "https://pixivsource.pages.dev" + path + location.search + location.hash
+      var link = document.getElementById("redirect")
+      if (link) link.href = target
+      location.replace(target)
+    })()
+  </script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import vm from 'node:vm'
 import { describe, it } from 'node:test'
-import { GA_MEASUREMENT_ID, getHeadConfig, googleAnalyticsSnippet } from '../.vitepress/headConfig.ts'
+import { GA_MEASUREMENT_ID, getHeadConfig, getTransformHead, googleAnalyticsSnippet } from '../.vitepress/headConfig.ts'
 
 const snippet = () => {
     const script = getHeadConfig('/').find((entry) => entry[0] === 'script' && typeof entry[2] === 'string')
@@ -86,5 +86,22 @@ describe('googleAnalyticsSnippet', () => {
         assert.equal(done.state.appended.length, 0)
         done.state.idle?.()
         assert.equal(done.state.appended[0].src, pending.state.appended[0].src)
+    })
+})
+
+describe('getTransformHead', () => {
+    it('只写 canonical 和 Open Graph，不写 meta refresh', () => {
+        const heads = getTransformHead('https://pixivsource.pages.dev/')({
+            pageData: {
+                relativePath: 'Download.md',
+                frontmatter: { title: '下载', description: '下载阅读' },
+            },
+        })
+        const serialized = JSON.stringify(heads)
+        assert.match(serialized, /https:\/\/pixivsource\.pages\.dev\/Download/)
+        assert.match(serialized, /下载阅读/)
+        assert.equal(serialized.includes('refresh'), false)
+        assert.equal(serialized.includes('http-equiv'), false)
+        assert.equal(serialized.includes('location.replace'), false)
     })
 })

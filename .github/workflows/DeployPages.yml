@@ -1,14 +1,12 @@
-name: Deploy VitePress
+name: Deploy GitHub Pages redirect
 
 on:
   push:
     branches: [main]
-    # 只有文档站内容 / 构建依赖变动才重新部署；书源 JSON、src 源码等改动不触发
+    # 文档站在 Cloudflare Pages 维护。这里只在跳转页本身变动时重新发布。
     paths:
-      - "doc/**"
-      - "package.json"
-      - "pnpm-lock.yaml"
       - ".github/workflows/DeployPages.yml"
+      - ".github/pages/**"
   workflow_dispatch:
 
 permissions:
@@ -16,7 +14,6 @@ permissions:
   pages: write
   id-token: write
 
-# 🌟 强迫症福音：强制所有官方与第三方 JS actions 全面进入 Node 24 时代
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
@@ -31,36 +28,23 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-
-      # 1. 先把 pnpm 环境立起来
-      - name: Setup pnpm Environment
-        uses: pnpm/action-setup@v4
-        with:
-          run_install: false
-
-      # 2. 🌟 官方合二为一原生缓存：设置 Node 24 的同时，原生接管 pnpm 的依赖缓存
-      # 不再依赖外部的 actions/cache，从根本上解决底层 Node API 冲突闪退问题
-      - name: Setup Node & Cache
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Build with VitePress
-        run: pnpm docs:build
+      # GitHub Pages 不能返回 HTTP 301。不再构建整站，也不再给每页写 meta refresh。
+      # index.html 覆盖项目站首页，404.html 覆盖其余路径；脚本按 /PixivSource 之后的路径跳到正式站。
+      - name: Prepare redirect site
+        run: |
+          mkdir -p _site
+          cp .github/pages/redirect.html _site/index.html
+          cp .github/pages/redirect.html _site/404.html
+          cp .github/pages/robots.txt _site/robots.txt
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: doc/.vitepress/dist
+          path: _site
 
   deploy:
     if: ${{ github.repository_owner == 'DowneyRem' }}
