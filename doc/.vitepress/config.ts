@@ -10,7 +10,6 @@ import { markdownConfig } from './markdownConfig'
 import { transformPageData } from './gitTime'
 import { getBuildEndHook } from './buildEndConfig'
 import { transformSitemapItems } from './sitemapConfig'
-import { sitePageRoutesPlugin } from './routesPlugin'
 
 
 // ─── 环境与路径计算 ───
@@ -41,9 +40,6 @@ export default withPwa(defineConfig({
     },
     locales: localesConfig,
     markdown: markdownConfig,
-    vite: {
-        plugins: [sitePageRoutesPlugin()]
-    },
     transformPageData,
     buildEnd: getBuildEndHook(isCF),
     transformHead: getTransformHead(isCF, isGitHub, CANONICAL_BASE),

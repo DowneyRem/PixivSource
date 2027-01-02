@@ -1,13 +1,29 @@
 <script setup lang="ts">
 import { withBase, useRouter, useData, useRoute } from 'vitepress'
-import { computed } from 'vue'
-import pageRoutes from 'virtual:site-page-routes'
+import { computed, onMounted, ref } from 'vue'
+import { pageRoutesFile } from '../../routesPlugin'
 import { useI18n } from '../utils/i18n'
 
 const { t } = useI18n()
 const router = useRouter();
 const route = useRoute();
 const { site } = useData();
+
+const pageRoutes = ref<string[]>([])
+
+const isStringArray = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every(item => typeof item === 'string')
+
+onMounted(async () => {
+  try {
+    const response = await fetch(withBase(`/${pageRoutesFile}`), { cache: 'no-store' })
+    if (!response.ok) return
+    const data: unknown = await response.json()
+    if (isStringArray(data)) pageRoutes.value = data
+  } catch {
+    // 开发服务器没有 buildEnd 写出的路由表
+  }
+})
 
 const localePrefixes = computed(() => {
   const prefixes = new Set<string>();
@@ -53,11 +69,13 @@ const normalizeRoutePath = (path: string) => {
   return clean ? (clean.startsWith('/') ? clean : `/${clean}`) : '/';
 };
 
-const pageRouteSet = new Set(pageRoutes.map(normalizeRoutePath));
+const pageRouteSet = computed(() => new Set(
+  pageRoutes.value.map(normalizeRoutePath).filter(path => path !== '/404')
+));
 
 const shouldShowWip = computed(() => {
   if (!isMultiLangPath.value) return false;
-  return pageRouteSet.has(normalizeRoutePath(simplifiedPath.value));
+  return pageRouteSet.value.has(normalizeRoutePath(simplifiedPath.value));
 });
 
 const wip = computed(() => ({
