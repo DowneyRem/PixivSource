@@ -1,6 +1,7 @@
 import type { SiteConfig } from 'vitepress'
 import fs from 'fs'
 import { join, relative } from 'path'
+import { pageRoutesFile } from './routesPlugin.ts'
 
 const HTML_CACHE_HEADERS = [
     '  Cache-Control: no-cache, no-store, must-revalidate',
@@ -37,6 +38,10 @@ ${pageRules}
 
 # 直接访问 .html 文件时同样禁止缓存
 /*.html
+${HTML_CACHE_HEADERS}
+
+# 404 页读取的页面路由表，和 HTML 一样不缓存
+/${pageRoutesFile}
 ${HTML_CACHE_HEADERS}
 
 ${STATIC_HEADERS}`
@@ -135,6 +140,10 @@ export function getBuildEndHook(isCF: boolean) {
         const outDir = siteConfig.outDir
         const pageUrls = collectHtmlRoutes(outDir)
         const htmlPageCount = pageUrls.filter(url => url !== '/404').length
+
+        // 404 页读取这份列表；_headers 和 _redirects 用的是同一个 pageUrls
+        fs.writeFileSync(join(outDir, pageRoutesFile), `${JSON.stringify(pageUrls)}\n`, 'utf8')
+        console.log(`✅  已生成 ${pageRoutesFile}（${pageUrls.length} 条路由）`)
 
         // 生成 _headers：按实际页面路由匹配 cleanUrls 请求
         fs.writeFileSync(join(outDir, '_headers'), buildHeaders(pageUrls), 'utf8')
