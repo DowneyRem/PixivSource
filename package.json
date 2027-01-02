@@ -32,7 +32,9 @@
     "predocs:build": "pnpm run docs:convert",
     "docs:build": "vitepress build doc",
 
-    "docs:preview": "pnpm run docs:build && vitepress preview doc"
+    "docs:preview": "pnpm run docs:build && vitepress preview doc",
+
+    "test": "node --experimental-strip-types --test doc/test/**/*.test.ts"
   },
   "dependencies": {
     "dompurify": "^3.5.1",
