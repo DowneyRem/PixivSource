@@ -1,6 +1,9 @@
 export type ReleasePlatform = 'github' | 'gitee'
 
 export const RELEASE_PER_PAGE = 100
+// Worker 只等 2 秒。furry.pub 等 4 秒。两条都超时时，官方 API 仍能用满 8 秒。
+export const WORKER_TIMEOUT_MS = 2000
+export const PROXY_TIMEOUT_MS = 4000
 export const REQUEST_TIMEOUT_MS = 8000
 export const TOTAL_FETCH_TIMEOUT_MS = 15000
 
@@ -22,9 +25,10 @@ export const buildReleaseCandidateUrls = (
         ]
     }
 
+    // 国内直连 api.github.com 经常失败。先试自己的 Worker，再换 furry.pub。
     return [
-        `https://githubdl.furry.pub/https://api.github.com/repos/${encodedRepoPath}/releases?${query}`,
         `https://legado-repo.tnt-wwxs-tz.workers.dev/?platform=github&repo=${encodeURIComponent(repoPath)}&per_page=${perPage}&page=${page}`,
+        `https://githubdl.furry.pub/https://api.github.com/repos/${encodedRepoPath}/releases?${query}`,
         `https://api.github.com/repos/${encodedRepoPath}/releases?${query}`,
     ]
 }
@@ -32,6 +36,8 @@ export const buildReleaseCandidateUrls = (
 export type ReleaseAttemptDeps = {
     fetchImpl: typeof fetch
     now: () => number
+    workerTimeoutMs: number
+    proxyTimeoutMs: number
     requestTimeoutMs: number
     totalTimeoutMs: number
     timeoutSignal: (ms: number) => AbortSignal
@@ -49,9 +55,16 @@ export const takeFirstJsonArray = async (
     const deadline = deps.now() + deps.totalTimeoutMs
     let lastError: unknown = null
 
-    for (const url of urls) {
+    for (let index = 0; index < urls.length; index++) {
+        const url = urls[index]
         const remaining = deadline - deps.now()
         if (remaining <= 0) break
+
+        const attemptTimeout = index === urls.length - 1
+            ? deps.requestTimeoutMs
+            : index === 0
+                ? deps.workerTimeoutMs
+                : deps.proxyTimeoutMs
 
         try {
             const res = await deps.fetchImpl(url, {
@@ -60,7 +73,7 @@ export const takeFirstJsonArray = async (
                     'Accept': 'application/json'
                 },
                 cache: 'no-store',
-                signal: deps.timeoutSignal(Math.min(deps.requestTimeoutMs, remaining))
+                signal: deps.timeoutSignal(Math.min(attemptTimeout, remaining))
             })
 
             if (!res.ok) {
@@ -92,6 +105,8 @@ export const fetchReleasePage = async (
     const result = await takeFirstJsonArray(attempts, platform, {
         fetchImpl: fetch,
         now: () => Date.now(),
+        workerTimeoutMs: WORKER_TIMEOUT_MS,
+        proxyTimeoutMs: PROXY_TIMEOUT_MS,
         requestTimeoutMs: REQUEST_TIMEOUT_MS,
         totalTimeoutMs: TOTAL_FETCH_TIMEOUT_MS,
         timeoutSignal: (ms) => AbortSignal.timeout(ms),

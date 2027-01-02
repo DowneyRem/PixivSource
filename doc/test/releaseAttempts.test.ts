@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
+    PROXY_TIMEOUT_MS,
     RELEASE_PER_PAGE,
+    WORKER_TIMEOUT_MS,
     REQUEST_TIMEOUT_MS,
     TOTAL_FETCH_TIMEOUT_MS,
     buildReleaseCandidateUrls,
@@ -28,6 +30,8 @@ const deps = (
 ): ReleaseAttemptDeps => ({
     fetchImpl,
     now: () => 0,
+    workerTimeoutMs: WORKER_TIMEOUT_MS,
+    proxyTimeoutMs: PROXY_TIMEOUT_MS,
     requestTimeoutMs: REQUEST_TIMEOUT_MS,
     totalTimeoutMs: TOTAL_FETCH_TIMEOUT_MS,
     timeoutSignal: () => new AbortController().signal,
@@ -35,13 +39,15 @@ const deps = (
 })
 
 describe('buildReleaseCandidateUrls', () => {
-    it('GitHub 按代理、Worker、官方 API 的顺序，Gitee 只有一路', () => {
+    it('GitHub 按 Worker、furry.pub、官方 API 的顺序，Gitee 只有一路', () => {
+        assert.equal(WORKER_TIMEOUT_MS, 2000)
+        assert.equal(PROXY_TIMEOUT_MS, 4000)
         assert.equal(REQUEST_TIMEOUT_MS, 8000)
         assert.equal(TOTAL_FETCH_TIMEOUT_MS, 15000)
         assert.equal(RELEASE_PER_PAGE, 100)
         assert.deepEqual(githubUrls, [
-            'https://githubdl.furry.pub/https://api.github.com/repos/Foo/Bar%20Baz/releases?per_page=100&page=2',
             'https://legado-repo.tnt-wwxs-tz.workers.dev/?platform=github&repo=Foo%2FBar%20Baz&per_page=100&page=2',
+            'https://githubdl.furry.pub/https://api.github.com/repos/Foo/Bar%20Baz/releases?per_page=100&page=2',
             'https://api.github.com/repos/Foo/Bar%20Baz/releases?per_page=100&page=2',
         ])
         assert.deepEqual(buildReleaseCandidateUrls('gitee', 'Foo/Bar', 1, 100), [
@@ -101,15 +107,15 @@ describe('takeFirstJsonArray', () => {
         })
     })
 
-    it('总时限用尽后不再试后面的地址', async () => {
+    it('前两路超时后，剩下的时间仍会试官方 API', async () => {
         await silenceWarn(async () => {
-            let now = 1_000
+            let now = 0
             const seen: string[] = []
             const signals: number[] = []
             const urls = buildReleaseCandidateUrls('github', 'Foo/Bar', 1, RELEASE_PER_PAGE)
             const result = await takeFirstJsonArray(urls, 'github', deps(async (url) => {
                 seen.push(String(url))
-                now += REQUEST_TIMEOUT_MS
+                now += signals.at(-1) ?? 0
                 return new Response('no', { status: 504 })
             }, {
                 now: () => now,
@@ -122,9 +128,26 @@ describe('takeFirstJsonArray', () => {
             assert.equal(result.ok, false)
             if (result.ok) return
             assert.equal((result.error as Error).message, 'HTTP 504')
-            assert.deepEqual(seen, urls.slice(0, 2))
-            assert.deepEqual(signals, [REQUEST_TIMEOUT_MS, TOTAL_FETCH_TIMEOUT_MS - REQUEST_TIMEOUT_MS])
+            assert.deepEqual(seen, urls)
+            assert.deepEqual(signals, [WORKER_TIMEOUT_MS, PROXY_TIMEOUT_MS, REQUEST_TIMEOUT_MS])
         })
+    })
+
+    it('只有一路时用官方 API 的单次上限', async () => {
+        const signals: number[] = []
+        const result = await takeFirstJsonArray(
+            buildReleaseCandidateUrls('gitee', 'Foo/Bar', 1, RELEASE_PER_PAGE),
+            'gitee',
+            deps(async () => new Response(JSON.stringify([]), { status: 200 }), {
+                timeoutSignal: (ms) => {
+                    signals.push(ms)
+                    return new AbortController().signal
+                },
+            }),
+        )
+
+        assert.equal(result.ok, true)
+        assert.deepEqual(signals, [REQUEST_TIMEOUT_MS])
     })
 })
 
@@ -157,7 +180,7 @@ describe('fetchReleasePage', () => {
             const data = await fetchReleasePage('github', 'Foo/Bar Baz', 2)
             assert.deepEqual(data, [{ tag_name: '295' }])
             assert.deepEqual(seen, githubUrls)
-            assert.deepEqual(timeouts, [REQUEST_TIMEOUT_MS, REQUEST_TIMEOUT_MS, REQUEST_TIMEOUT_MS])
+            assert.deepEqual(timeouts, [WORKER_TIMEOUT_MS, PROXY_TIMEOUT_MS, REQUEST_TIMEOUT_MS])
         } finally {
             globalThis.fetch = originalFetch
             AbortSignal.timeout = originalTimeout
