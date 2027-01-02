@@ -1,4 +1,5 @@
 import { RELEASE_PER_PAGE, fetchReleasePage } from './releaseAttempts.ts'
+import { giteeReleaseTag } from './giteeRelease.ts'
 import { renderMarkdown } from './renderMarkdown'
 
 // ── 类型定义 ──
@@ -133,20 +134,18 @@ const PLATFORM_CONFIGS: Record<Platform, PlatformConfig> = {
             const isPrerelease = item.prerelease ||
                 ['beta', 'alpha', 'pre'].some(k => String(item.tag_name).toLowerCase().includes(k));
 
-            const tagName = String(item.tag_name).toLowerCase() === 'beta' && item.name
-                ? item.name.replace(/^legado_app_/, '')
-                : item.tag_name;
+            const { rawTag, displayTag } = giteeReleaseTag(item.tag_name, item.name);
 
             const latestAssetDate = rawAssets.length
                 ? rawAssets.reduce((latest: string, a: any) => a.updated_at > latest ? a.updated_at : latest, rawAssets[0].updated_at)
                 : null;
 
             return {
-                tag_name: tagName,
+                tag_name: displayTag,
                 prerelease: isPrerelease,
                 published_at: latestAssetDate || item.created_at,
                 body: renderMarkdown(item.body || ''),
-                html_url: `${repoWebUrl}/releases/tag/${encodeURIComponent(tagName)}`,
+                html_url: `${repoWebUrl}/releases/tag/${encodeURIComponent(rawTag)}`,
                 assets: filteredAssets.map((asset: any) => ({
                     id: asset.browser_download_url,
                     name: asset.name,
@@ -224,11 +223,7 @@ export const fetchAllReleases = async (repoUrlOrApiUrl: string): Promise<any[]> 
     return config.shouldReverse ? releases.reverse() : releases
 }
 
-// ── 目标 Release 选择 ──
-export const getTargetRelease = (releases: any[], item: { prerelease?: boolean }) => {
-    if (!releases?.length) return null;
-    return item.prerelease ? releases[0] : releases.find(r => !r.prerelease) || releases[0];
-};
+export { getTargetRelease } from './releaseSelection.ts'
 
 export const resolveRepoMeta = (urlField?: string | null): RepoMeta | null => {
     if (!urlField) return null
