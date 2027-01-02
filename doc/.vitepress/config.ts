@@ -8,7 +8,7 @@ import { localesConfig } from './localesConfig'
 import { cnThemeConfig } from "./themeConfig.js"
 import { markdownConfig } from './markdownConfig'
 import { transformPageData } from './gitTime'
-import { getBuildEndHook } from './hooksConfig'
+import { getBuildEndHook } from './buildEndConfig'
 import { transformSitemapItems } from './sitemapConfig'
 import { sitePageRoutesPlugin } from './routesPlugin'
 
