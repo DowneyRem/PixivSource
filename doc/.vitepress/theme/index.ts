@@ -1,12 +1,12 @@
 // .vitepress/theme/index.ts
 import DefaultTheme from 'vitepress/theme'
+import { useData } from 'vitepress'
 import 'vitepress-markdown-timeline/dist/theme/index.css'
 import { defineAsyncComponent, h, watch } from 'vue'
 import BackToTop from './components/BackToTop.vue'
 import CustomFooter from './components/CustomFooter.vue'
 import DownToDiscuss from './components/DownToDiscuss.vue'
 import FriendLinkFooter from './components/FriendLinkFooter.vue'
-import GiscusComments from './components/GiscusComments.vue'
 import NotFound from './components/NotFound.vue'
 import PwaUpdatePrompt from './components/PwaUpdatePrompt.vue'
 import UpdateTime from './components/UpdateTime.vue'
@@ -28,6 +28,13 @@ const Sponsor = markdownComponent(() => import('./components/Sponsor.vue'))
 const SummaryIndex = markdownComponent(() => import('./components/SummaryIndex.vue'))
 const SummaryYear = markdownComponent(() => import('./components/SummaryYear.vue'))
 const TeamGroups = markdownComponent(() => import('./components/TeamGroups.vue'))
+const GiscusComments = markdownComponent(() => import('./components/GiscusComments.vue'))
+
+const shouldMountGiscus = (frontmatter: { layout?: string; comment?: unknown }) => {
+    if (frontmatter.layout === 'home') return false
+    if (frontmatter.comment === false) return false
+    return true
+}
 
 // ─────────────────────────────────────────────
 // 彩虹背景动画（仅客户端）
@@ -61,6 +68,7 @@ export default {
     extends: DefaultTheme,
 
     Layout() {
+        const { frontmatter } = useData()
         return h(DefaultTheme.Layout, null, {
             'not-found': () => h(NotFound),
             'doc-before': () => h(UpdateTime),
@@ -77,7 +85,9 @@ export default {
             'doc-footer-before': () =>
                 h('div', null, [h(BackToTop), h(DownToDiscuss)]),
 
-            'doc-after': () => h(GiscusComments),
+            // 首页和 comment: false 不创建 Giscus，避免去拉评论 chunk
+            'doc-after': () =>
+                shouldMountGiscus(frontmatter.value) ? h(GiscusComments) : null,
         })
     },
 
