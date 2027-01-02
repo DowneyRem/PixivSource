@@ -3,6 +3,7 @@ import { withBase, useRouter, useData, useRoute } from 'vitepress'
 import { computed, onMounted, ref } from 'vue'
 import { pageRoutesFile } from '../../routesPlugin'
 import { useI18n } from '../utils/i18n'
+import { isTranslatingPage, localePrefixesFromLocales, toSimplifiedPath } from '../utils/notFoundPath'
 
 const { t } = useI18n()
 const router = useRouter();
@@ -25,58 +26,13 @@ onMounted(async () => {
   }
 })
 
-const localePrefixes = computed(() => {
-  const prefixes = new Set<string>();
-  for (const locale of Object.values(site.value.locales || {})) {
-    const link = typeof locale.link === 'string' ? locale.link : '';
-    const prefix = link.replace(/^\/+|\/+$/g, '');
-    if (prefix) prefixes.add(prefix);
-  }
-  return [...prefixes].sort((a, b) => b.length - a.length);
-});
+const localePrefixes = computed(() => localePrefixesFromLocales(site.value.locales));
 
-const stripLocalePrefix = (path: string) => {
-  for (const prefix of localePrefixes.value) {
-    if (path === `/${prefix}` || path.startsWith(`/${prefix}/`)) {
-      return path.slice(prefix.length + 1) || '/';
-    }
-  }
-  return path;
-};
+const simplifiedPath = computed(() => toSimplifiedPath(route.path, localePrefixes.value));
 
-const isMultiLangPath = computed(() =>
-  localePrefixes.value.some(prefix =>
-    route.path === `/${prefix}` || route.path.startsWith(`/${prefix}/`)
-  )
+const shouldShowWip = computed(() =>
+  isTranslatingPage(route.path, localePrefixes.value, pageRoutes.value)
 );
-
-const simplifiedPath = computed(() => {
-  let path = stripLocalePrefix(route.path);
-  if (!path || path === '/') return '/';
-  if (!path.startsWith('/')) path = '/' + path;
-  return path.replace(/\/+$/, '') || '/';
-});
-
-const normalizeRoutePath = (path: string) => {
-  let raw = path.split(/[?#]/)[0] || '/';
-  try {
-    raw = decodeURI(raw);
-  } catch {}
-  const clean = raw
-      .replace(/\/{2,}/g, '/')
-      .replace(/(^|\/)index$/i, '$1')
-      .replace(/\/+$/, '');
-  return clean ? (clean.startsWith('/') ? clean : `/${clean}`) : '/';
-};
-
-const pageRouteSet = computed(() => new Set(
-  pageRoutes.value.map(normalizeRoutePath).filter(path => path !== '/404')
-));
-
-const shouldShowWip = computed(() => {
-  if (!isMultiLangPath.value) return false;
-  return pageRouteSet.value.has(normalizeRoutePath(simplifiedPath.value));
-});
 
 const wip = computed(() => ({
   emoji: t('notFound.wip.emoji'),
