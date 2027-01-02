@@ -4,6 +4,17 @@ import { dirname, join } from 'path'
 import { fileURLToPath } from 'url'
 import { promisify } from 'util'
 import { collectMaxTimestamp, normalizePath } from './docTimestamp'
+import {
+    GIT_TIMESTAMP_CACHE_VERSION,
+    GIT_TIMESTAMP_PREFIX,
+    type GitTimestampCache,
+    type GitTimestampIncremental,
+    isCommitHash,
+    parseDeletedPaths,
+    parseGitTimestampCache,
+    parseNameOnlyLog,
+    resolveGitTimestamps,
+} from './gitTimeCache.ts'
 
 const execFileAsync = promisify(execFile)
 
@@ -12,14 +23,6 @@ export type GitInfo = {
     timestamps: Map<string, number>
 }
 
-type GitTimestampCache = {
-    version: 1
-    head: string
-    timestamps: Record<string, number>
-}
-
-const GIT_TIMESTAMP_PREFIX = '__VITEPRESS_GIT_TIMESTAMP__'
-const CACHE_VERSION = 1
 const cachePath = join(dirname(fileURLToPath(import.meta.url)), 'cache', 'git-timestamps.json')
 
 let gitInfoPromise: Promise<GitInfo> | null = null
@@ -47,27 +50,6 @@ const git = async (repoRoot: string, args: string[], timeout = 15000) => {
 
 const messageOf = (error: unknown) => error instanceof Error ? error.message : String(error)
 
-const isCommitHash = (value: string) => /^[0-9a-f]{7,64}$/i.test(value)
-
-const parseNameOnlyLog = (stdout: string) => {
-    const timestamps = new Map<string, number>()
-    let currentTimestamp: number | null = null
-
-    for (const rawLine of stdout.split(/\r?\n/)) {
-        const line = normalizePath(rawLine.trim())
-        if (!line) continue
-
-        if (line.startsWith(GIT_TIMESTAMP_PREFIX)) {
-            const seconds = Number(line.slice(GIT_TIMESTAMP_PREFIX.length))
-            currentTimestamp = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : null
-        } else if (currentTimestamp && !timestamps.has(line)) {
-            timestamps.set(line, currentTimestamp)
-        }
-    }
-
-    return timestamps
-}
-
 const readNameOnlyLog = (repoRoot: string, revision: string | null) => git(
     repoRoot,
     [
@@ -92,20 +74,12 @@ const readDeletedPaths = async (repoRoot: string, from: string, to: string) => {
         '--',
         'doc'
     ])
-    return stdout.split('\0').map(normalizePath).filter(path => path.startsWith('doc/'))
+    return parseDeletedPaths(stdout)
 }
 
 const readCache = (): GitTimestampCache | null => {
     try {
-        const parsed = JSON.parse(fs.readFileSync(cachePath, 'utf8')) as Partial<GitTimestampCache>
-        if (parsed.version !== CACHE_VERSION || !parsed.head || !isCommitHash(parsed.head)) return null
-        if (!parsed.timestamps || typeof parsed.timestamps !== 'object') return null
-
-        const timestamps: Record<string, number> = {}
-        for (const [path, time] of Object.entries(parsed.timestamps)) {
-            if (typeof time === 'number' && Number.isFinite(time) && time > 0) timestamps[path] = time
-        }
-        return { version: CACHE_VERSION, head: parsed.head, timestamps }
+        return parseGitTimestampCache(JSON.parse(fs.readFileSync(cachePath, 'utf8')))
     } catch {
         return null
     }
@@ -142,26 +116,45 @@ const loadTimestamps = async (repoRoot: string) => {
     const head = (await git(repoRoot, ['rev-parse', 'HEAD'], 5000)).trim()
     const cache = isCommitHash(head) ? readCache() : null
 
-    if (cache?.head === head) return new Map(Object.entries(cache.timestamps))
+    if (cache?.head === head) {
+        return resolveGitTimestamps({
+            head,
+            cache,
+            ancestor: false,
+            incremental: null,
+            full: new Map(),
+        }).timestamps
+    }
 
-    if (cache && isCommitHash(head) && await isAncestor(repoRoot, cache.head, head)) {
+    let ancestor = false
+    let incremental: GitTimestampIncremental | null = null
+    if (cache && await isAncestor(repoRoot, cache.head, head)) {
+        ancestor = true
         try {
-            const timestamps = new Map(Object.entries(cache.timestamps))
-            const updates = await readNameOnlyLog(repoRoot, `${cache.head}..${head}`)
-            for (const [path, time] of updates) timestamps.set(path, time)
-            for (const path of await readDeletedPaths(repoRoot, cache.head, head)) timestamps.delete(path)
-            writeCache({ version: CACHE_VERSION, head, timestamps: Object.fromEntries(timestamps) })
-            return timestamps
+            incremental = {
+                updates: await readNameOnlyLog(repoRoot, `${cache.head}..${head}`),
+                deleted: await readDeletedPaths(repoRoot, cache.head, head),
+            }
         } catch (error) {
             console.warn('⚠️  增量读取 Git 提交时间失败，改为全量扫描:', messageOf(error))
         }
     }
 
-    const timestamps = await readNameOnlyLog(repoRoot, null)
-    if (isCommitHash(head)) {
-        writeCache({ version: CACHE_VERSION, head, timestamps: Object.fromEntries(timestamps) })
+    const resolved = resolveGitTimestamps({
+        head,
+        cache,
+        ancestor,
+        incremental,
+        full: incremental ? new Map() : await readNameOnlyLog(repoRoot, null),
+    })
+    if (resolved.persist) {
+        writeCache({
+            version: GIT_TIMESTAMP_CACHE_VERSION,
+            head,
+            timestamps: Object.fromEntries(resolved.timestamps),
+        })
     }
-    return timestamps
+    return resolved.timestamps
 }
 
 const readGitInfo = async (): Promise<GitInfo> => {
