@@ -5,17 +5,7 @@ import { useI18n } from '../utils/i18n'
 
 const { frontmatter, localeIndex } = useData()
 const teamGroups = computed(() => frontmatter.value.teamGroups || [])
-
-const messages = {
-    'zh-CN': '打赏',
-    'zh-TW': '贊助',
-    'zh-HK': '贊助',
-    'ja-JP': '支援',
-    zh: '打赏',
-    en: 'Sponsor',
-}
-
-const { t: sponsorText } = useI18n(messages)
+const { t } = useI18n()
 
 const isSvg = (icon) => icon?.trim().startsWith('<svg')
 const isIconify = (icon) => icon?.includes(':') && !icon.startsWith('http')
@@ -94,7 +84,7 @@ const resolveSponsorLink = (link) => {
                 :rel="isExternal(item.sponsor) ? 'noopener' : undefined"
                 class="sponsor-btn"
             >
-              {{ item.sponsorText ?? sponsorText }}
+              {{ item.sponsorText ?? t('teamGroups.sponsor') }}
             </a>
           </div>
         </div>

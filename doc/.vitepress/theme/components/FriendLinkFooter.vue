@@ -2,13 +2,16 @@
 import { computed, ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useData, useRoute, withBase } from 'vitepress'
 import { data as allLangData } from './FriendLink.data.ts'
-import { friendLinkMessages } from './FriendLinkLocales.ts'
 import { useI18n } from '../utils/i18n'
 
 const { frontmatter, localeIndex } = useData()
+const { t } = useI18n()
 
-// 使用 useI18n 替换原来的 translations[localeIndex]
-const { t } = useI18n(friendLinkMessages)
+const friendLinkHref = computed(() => {
+    const locale = localeIndex.value
+    const prefix = locale && locale !== 'root' ? `/${locale}` : ''
+    return `${prefix}/FriendLink`
+})
 
 // 英文名称更长。page 布局下简繁中文用同一列宽，避免繁体名称换行时列数不一致。
 const gridMinWidth = computed(() => {
@@ -73,9 +76,9 @@ watch(() => route.path, () => nextTick(alignToContent))
     <div class="footer-container" ref="containerRef">
       <hr class="divider" :class="{ spacer: !showDivider }" />
       <div class="footer-header">
-        <a :href="withBase(t.url)" class="footer-title">
+        <a :href="withBase(friendLinkHref)" class="footer-title">
           <span class="title-emoji">🤝</span>
-          <span class="title-text">{{ t.title }}</span>
+          <span class="title-text">{{ t('friendLink.title') }}</span>
         </a>
       </div>
 

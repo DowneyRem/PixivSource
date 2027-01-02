@@ -1,28 +1,17 @@
-// doc/.vitepress/theme/utils/i18n.ts
 import { useData } from 'vitepress'
 import { computed } from 'vue'
+import { lookupUiMessage, resolveUiLocale, type UiMessageKey } from '../i18n/messages'
 
 /**
- * 统一 i18n
- * 优先匹配完整语言代码（zh-CN / zh-TW / en-US），
- * 再回退到短代码（zh / en），最后给默认值。
+ * 界面短句。文案在 theme/i18n/messages.ts，组件只传 key。
  */
-export function useI18n<T extends Record<string, any>>(messages: T) {
+export function useI18n() {
     const { lang } = useData()
+    const locale = computed(() => resolveUiLocale(lang.value || ''))
 
-    const t = computed(() => {
-        const current = lang.value || ''
-        const short = current.split('-')[0]
+    function t<K extends UiMessageKey>(key: K) {
+        return lookupUiMessage(locale.value, key)
+    }
 
-        return (
-            messages[current] ||
-            messages[short] ||
-            messages['zh-CN'] ||
-            messages['en'] ||
-            messages['zh'] ||
-            Object.values(messages)[0]
-        )
-    })
-
-    return { t, lang }
+    return { t, lang, locale }
 }

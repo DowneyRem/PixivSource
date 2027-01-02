@@ -11,22 +11,7 @@ const props = defineProps({
 const { frontmatter } = useData()
 const route = useRoute()
 
-const messages = {
-    'zh-CN': {
-        import: { title: '⚡️ 快速导入' },
-        download: { title: '🚀 一键导入' }
-    },
-    'zh-TW': {
-        import: { title: '⚡️ 快速匯入' },
-        download: { title: '🚀 一鍵匯入' }
-    },
-    en: {
-        import: { title: '⚡️ Quick Import' },
-        download: { title: '🚀 One-Click Import' }
-    },
-}
-
-const { t, lang } = useI18n(messages)
+const { t, lang } = useI18n()
 
 const pageType = computed(() => {
     const path = route.path.toLowerCase()
@@ -35,7 +20,9 @@ const pageType = computed(() => {
 
 const computedTitle = computed(() => {
     if (props.title) return props.title
-    return t.value[pageType.value]?.title || t.value.import.title
+    return pageType.value === 'download'
+        ? t('importAction.download.title')
+        : t('importAction.import.title')
 })
 
 const computedLink = computed(() => {

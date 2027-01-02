@@ -8,44 +8,16 @@ const dismissed = ref(false)
 
 watch(needRefresh, (v) => { if (v) dismissed.value = false })
 
-const messages = {
-  'zh-CN': {
-      message: '发现新版本，是否立即刷新？',
-      refresh: '立即刷新',
-      close: '暂不更新'
-  },
-  'zh-TW': {
-      message: '發現新版本，是否立即重新整理？',
-      refresh: '立即重新整理',
-      close: '暫不更新'
-  },
-  'en-US': {
-      message: 'A new version is available. Refresh now?',
-      refresh: 'Refresh',
-      close: 'Later'
-  },
-  zh: {
-      message: '发现新版本，是否立即刷新？',
-      refresh: '立即刷新',
-      close: '暂不更新'
-  },
-  en: {
-      message: 'A new version is available. Refresh now?',
-      refresh: 'Refresh',
-      close: 'Later'
-  },
-}
-
-const { t } = useI18n(messages)
+const { t } = useI18n()
 const refresh = () => updateServiceWorker(true)
 </script>
 
 <template>
   <Transition name="pwa-update-fade">
     <div v-if="needRefresh && !dismissed" class="pwa-update-prompt" role="status" aria-live="polite">
-      <span class="pwa-update-message">{{ t.message }}</span>
-      <button type="button" class="pwa-update-refresh" @click="refresh">{{ t.refresh }}</button>
-      <button type="button" class="pwa-update-close" :aria-label="t.close" @click="dismissed = true">×</button>
+      <span class="pwa-update-message">{{ t('pwa.message') }}</span>
+      <button type="button" class="pwa-update-refresh" @click="refresh">{{ t('pwa.refresh') }}</button>
+      <button type="button" class="pwa-update-close" :aria-label="t('pwa.close')" @click="dismissed = true">×</button>
     </div>
   </Transition>
 </template>

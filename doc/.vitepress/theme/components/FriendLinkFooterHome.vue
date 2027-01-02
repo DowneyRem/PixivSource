@@ -2,14 +2,17 @@
 import { computed, ref, onMounted, onUnmounted, nextTick } from 'vue'
 import { useData, withBase } from 'vitepress'
 import { data as allLangData } from './FriendLink.data.ts'
-import { friendLinkMessages } from './FriendLinkLocales.ts'   // 使用上一轮改好的文件
 import { useI18n } from '../utils/i18n'
 
 const { localeIndex } = useData()
 const containerRef = ref(null)
+const { t } = useI18n()
 
-// 替换原来的 translations[localeIndex]
-const { t } = useI18n(friendLinkMessages)
+const friendLinkHref = computed(() => {
+    const locale = localeIndex.value
+    const prefix = locale && locale !== 'root' ? `/${locale}` : ''
+    return `${prefix}/FriendLink`
+})
 
 const friendGroups = computed(() => {
     const lang = localeIndex.value || 'root'
@@ -45,9 +48,9 @@ onUnmounted(() => ro?.disconnect())
     <div class="container" ref="containerRef">
       <hr class="divider" />
       <div class="header">
-        <a :href="withBase(t.url)" class="footer-title">
+        <a :href="withBase(friendLinkHref)" class="footer-title">
           <span class="title-emoji">🤝</span>
-          <span class="title-text">{{ t.title }}</span>
+          <span class="title-text">{{ t('friendLink.title') }}</span>
         </a>
       </div>
       <div class="grid" :class="localeIndex">

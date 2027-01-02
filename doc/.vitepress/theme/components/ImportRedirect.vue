@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
-import { useRoute, useData } from 'vitepress'
+import { useRoute } from 'vitepress'
 import { useI18n } from '../utils/i18n'
 
 const route = useRoute()
-const { lang } = useData()
+const { t } = useI18n()
 
 const isRedirecting = ref(false)
 const inputUrl = ref('')
@@ -19,100 +19,16 @@ const SECURE_TOKEN = import.meta.env.VITE_SECURE_TOKEN || ''
 const isUploading = ref(false)
 const generatedLegadoUrl = ref('')
 
-// ---------- 多语言本地词典 ----------
-const messages = {
-  'zh': {
-    title: '🚀 一键导入 阅读资源',
-    selectType: '请选择导入类型',
-    clear: '清空内容',
-    placeholder: '粘贴 http(s) 链接、legado:// 协议，或者直接粘贴书源 JSON 源码...',
-    jsonError: 'JSON 格式错误，请检查后再导入',
-    btnUpload: '⏳ 正在通过 Cloudflare 分流打包...',
-    btnSubmit: '确认导入至阅读',
-    redirectTitle: '正在拉起阅读 App',
-    redirectDesc: '如果已安装开源阅读，应用将立即拉起...',
-    manualRedirect: '没有反应？点击手动跳转',
-    footer: '适配 开源阅读 3.0 及其兼容版本',
-    gatewayError: '云端数据流转通道建立失败，请检查网络或确认暗号凭证是否对齐。',
-    noGateway: '未配置云端网关，暂时无法完成 JSON 解析托管。请直连引入 URL。',
-    types: {
-      importonline: '自动',
-      bookSource: '书源',
-      rssSource: '订阅源',
-      replaceRule: '替换规则',
-      textTocRule: '目录规则',
-      httpTTS: '朗读引擎',
-      theme: '主题样式',
-      readConfig: '阅读排版',
-      book: '添加书架'
-    }
-  },
-  'zh-TW': {
-    title: '🚀 一鍵匯入 閱讀資源',
-    selectType: '請選擇匯入類型',
-    clear: '清空內容',
-    placeholder: '粘貼 http(s) 鏈接、legado:// 協議，或者直接粘貼書源 JSON 源碼...',
-    jsonError: 'JSON 格式錯誤，請檢查後再匯入',
-    btnUpload: '⏳ 正在通過 Cloudflare 分流打包...',
-    btnSubmit: '確認匯入至閱讀',
-    redirectTitle: '正在拉起閱讀 App',
-    redirectDesc: '如果已安裝開源閱讀，應用將立即拉起...',
-    manualRedirect: '沒有反應？點擊手動跳轉',
-    footer: '適配 開源閱讀 3.0 及其兼容版本',
-    gatewayError: '雲端數據流轉通道建立失敗，請檢查網絡或確認暗號憑證是否對齊。',
-    noGateway: '未配置雲端網關，暫時無法完成 JSON 解析託管。請直連引入 URL。',
-    types: {
-      importonline: '自動',
-      bookSource: '書源',
-      rssSource: '訂閱源',
-      replaceRule: '替換規則',
-      textTocRule: '目錄規則',
-      httpTTS: '朗讀引擎',
-      theme: '主題樣式',
-      readConfig: '閱讀排版',
-      book: '添加書架'
-    }
-  },
-  'en': {
-    title: '🚀 One-Click Import',
-    selectType: 'Select Import Type',
-    clear: 'Clear',
-    placeholder: 'Paste http(s) link, legado:// protocol, or copy-paste book source JSON code directly...',
-    jsonError: 'Invalid JSON format, please verify before importing',
-    btnUpload: '⏳ Bundling via Cloudflare Workers...',
-    btnSubmit: 'Confirm Import to Legado',
-    redirectTitle: 'Launching Legado App',
-    redirectDesc: 'If you have Legado installed, it should launch automatically...',
-    manualRedirect: 'No response? Click here to redirect manually',
-    footer: 'Compatible with Legado 3.0 and its forks',
-    gatewayError: 'Cloudflare data tunnel failed. Please check your connection or token.',
-    noGateway: 'Cloud cloud gateway unconfigured. JSON code hosting is unavailable. Please use direct URL.',
-    types: {
-      importonline: 'Auto',
-      bookSource: 'Book',
-      rssSource: 'RSS',
-      replaceRule: 'Replace',
-      textTocRule: 'TOC',
-      httpTTS: 'TTS',
-      theme: 'Theme',
-      readConfig: 'Layout',
-      book: 'Bookshelf'
-    }
-  }
-}
-
-// 智能渐进式多语言匹配
-const { t } = useI18n(messages)
 const typeMap = computed(() => [
-  { label: t.value.types.importonline, value: 'importonline', icon: '⚡️' },
-  { label: t.value.types.bookSource, value: 'bookSource', icon: '📚' },
-  { label: t.value.types.rssSource, value: 'rssSource', icon: '📡' },
-  { label: t.value.types.replaceRule, value: 'replaceRule', icon: '✂️' },
-  { label: t.value.types.textTocRule, value: 'textTocRule', icon: '📖' },
-  { label: t.value.types.httpTTS, value: 'httpTTS', icon: '🗣️' },
-  { label: t.value.types.theme, value: 'theme', icon: '🎨' },
-  { label: t.value.types.readConfig, value: 'readConfig', icon: '📝' },
-  { label: t.value.types.book, value: 'book', icon: '➕' }
+  { label: t('importRedirect.types.importonline'), value: 'importonline', icon: '⚡️' },
+  { label: t('importRedirect.types.bookSource'), value: 'bookSource', icon: '📚' },
+  { label: t('importRedirect.types.rssSource'), value: 'rssSource', icon: '📡' },
+  { label: t('importRedirect.types.replaceRule'), value: 'replaceRule', icon: '✂️' },
+  { label: t('importRedirect.types.textTocRule'), value: 'textTocRule', icon: '📖' },
+  { label: t('importRedirect.types.httpTTS'), value: 'httpTTS', icon: '🗣️' },
+  { label: t('importRedirect.types.theme'), value: 'theme', icon: '🎨' },
+  { label: t('importRedirect.types.readConfig'), value: 'readConfig', icon: '📝' },
+  { label: t('importRedirect.types.book'), value: 'book', icon: '➕' }
 ])
 
 // ── 深度清洗判定 ──
@@ -145,7 +61,7 @@ watch(inputUrl, () => {
       JSON.parse(raw)
       jsonError.value = ''
     } catch {
-      jsonError.value = t.value.jsonError
+      jsonError.value = t('importRedirect.jsonError')
     }
   }, 300)
 })
@@ -259,7 +175,7 @@ async function doImport() {
 
   if (looksLikeJsonInput.value) {
     if (!CF_WORKER_URL) {
-      alert(t.value.noGateway)
+      alert(t('importRedirect.noGateway'))
       return
     }
 
@@ -292,7 +208,7 @@ async function doImport() {
       window.location.href = finalUrl
       setTimeout(() => { isRedirecting.value = false }, 2800)
     } catch (e) {
-      alert(t.value.gatewayError)
+      alert(t('importRedirect.gatewayError'))
     } finally {
       isUploading.value = false
     }
@@ -321,23 +237,23 @@ const ready = computed(() => cleanedInput.value.length > 0 && !isUploading.value
           <div class="loader-ring-inner"></div>
           <span class="loader-icon">🚀</span>
         </div>
-        <h2 class="redirect-title">{{ t.redirectTitle }}</h2>
-        <p class="redirect-desc">{{ t.redirectDesc }}</p>
+        <h2 class="redirect-title">{{ t('importRedirect.redirectTitle') }}</h2>
+        <p class="redirect-desc">{{ t('importRedirect.redirectDesc') }}</p>
         <a
             :href="generatedLegadoUrl || (inputUrl.startsWith('legado://') ? inputUrl : `legado://import/importonline?src=${encodeURIComponent(inputUrl)}`)"
             class="retry-btn-styled"
         >
-          {{ t.manualRedirect }}
+          {{ t('importRedirect.manualRedirect') }}
         </a>
       </div>
 
       <template v-else>
-        <h1 class="vp-h1">{{ t.title }}</h1>
+        <h1 class="vp-h1">{{ t('importRedirect.title') }}</h1>
 
         <div class="legado-card main-mode">
           <div class="legado-header">
-            <span class="header-title">{{ t.selectType }}</span>
-            <button v-if="inputUrl" class="clear-action-btn" @click="clearInput">{{ t.clear }}</button>
+            <span class="header-title">{{ t('importRedirect.selectType') }}</span>
+            <button v-if="inputUrl" class="clear-action-btn" @click="clearInput">{{ t('importRedirect.clear') }}</button>
           </div>
 
           <div class="type-grid">
@@ -355,7 +271,7 @@ const ready = computed(() => cleanedInput.value.length > 0 && !isUploading.value
           <div class="input-area">
             <textarea
                 v-model="inputUrl"
-                :placeholder="t.placeholder"
+                :placeholder="t('importRedirect.placeholder')"
                 spellcheck="false"
                 :disabled="isUploading"
             ></textarea>
@@ -363,11 +279,11 @@ const ready = computed(() => cleanedInput.value.length > 0 && !isUploading.value
           </div>
 
           <button class="submit-btn" :disabled="!ready" @click="doImport">
-            {{ isUploading ? t.btnUpload : t.btnSubmit }}
+            {{ isUploading ? t('importRedirect.btnUpload') : t('importRedirect.btnSubmit') }}
           </button>
         </div>
 
-        <p class="footer-note">{{ t.footer }}</p>
+        <p class="footer-note">{{ t('importRedirect.footer') }}</p>
       </template>
 
     </div>

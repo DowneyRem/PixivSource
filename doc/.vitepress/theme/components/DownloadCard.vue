@@ -46,6 +46,7 @@
 
 import { computed, nextTick, onMounted, ref, useSSRContext, watch } from 'vue'
 import { useData, withBase } from 'vitepress'
+import { useI18n } from '../utils/i18n'
 import {
   resolveRepoMeta,
   transformReleases,
@@ -85,45 +86,8 @@ const props = defineProps({
   },
 })
 
-const { frontmatter, lang } = useData()
-const i18n = {
-  'zh': {
-    changelog: '更新内容',
-    prerelease: '(预发布版)',
-    goWeb: '前往网页端下载',
-    collapse: '收起部分版本 🔼',
-    expand: '展开更多版本 ({count}+) 🔽',
-    manual: '手动维护',
-    downloadNow: '立即下载'
-  },
-  'zh-TW': {
-    changelog: '更新內容',
-    prerelease: '(預發布版)',
-    goWeb: '前往網頁端下載',
-    collapse: '收起部分版本 🔼',
-    expand: '展開更多版本 ({count}+) 🔽',
-    manual: '手動維護',
-    downloadNow: '立即下載'
-  },
-  'en': {
-    changelog: 'Changelog',
-    prerelease: '(Pre-release)',
-    goWeb: 'View on Web to Download',
-    collapse: 'Collapse Versions 🔼',
-    expand: 'Expand More Versions ({count}+) 🔽',
-    manual: 'Manual Registry',
-    downloadNow: 'Download Now'
-  }
-}
-
-const t = computed(() => {
-  const currentLang = (lang.value || '')
-  const shortLang = currentLang.slice(0, 2)
-  if (i18n[currentLang]) return i18n[currentLang]
-  if (i18n[shortLang]) return i18n[shortLang]
-  if (i18n['en']) return i18n['en']
-  return i18n['zh']
-})
+const { frontmatter } = useData()
+const { t } = useI18n()
 
 const logExpanded = ref(false)
 const assetsExpanded = ref(false)
@@ -319,7 +283,7 @@ const navToRepo = () => {
           <div class="meta">
             <a :href="displayRelease.html_url" target="_blank" class="tag clickable-tag" @click.stop>
               {{ displayRelease.tag_name }}
-              <span v-if="displayRelease.prerelease" class="pre-badge">{{ t.prerelease }}</span>
+              <span v-if="displayRelease.prerelease" class="pre-badge">{{ t('downloadCard.prerelease') }}</span>
             </a>
             <span class="date">{{ formatDate(displayRelease.published_at) }}</span>
           </div>
@@ -328,7 +292,7 @@ const navToRepo = () => {
         <div v-if="displayRelease.body" class="nested-changelog-box">
           <div class="changelog-bar" @click="toggleLog">
             <span class="bar-title">
-              {{ t.changelog }}
+              {{ t('downloadCard.changelog') }}
               <span class="indicator-emoji">{{ logExpanded ? '🔼' : '🔽' }}</span>
             </span>
           </div>
@@ -354,11 +318,11 @@ const navToRepo = () => {
           </a>
 
           <a v-if="visibleAssets.length === 0" :href="displayRelease.html_url" target="_blank" class="btn primary" @click.stop>
-            <div class="btn-left-content"><span class="file-name">{{ t.goWeb }}</span></div>
+            <div class="btn-left-content"><span class="file-name">{{ t('downloadCard.goWeb') }}</span></div>
           </a>
 
           <div v-if="hiddenCount >= 1 || assetsExpanded" class="toggle-more-assets-btn" @click="toggleAssets">
-            {{ assetsExpanded ? t.collapse : t.expand.replace('{count}', hiddenCount) }}
+            {{ assetsExpanded ? t('downloadCard.collapse') : t('downloadCard.expand').replace('{count}', hiddenCount) }}
           </div>
         </div>
       </div>
@@ -368,7 +332,7 @@ const navToRepo = () => {
       <div class="card-content">
         <div class="release-info">
           <div class="meta">
-            <span class="tag">{{ cardItem.version || t.manual }}</span>
+            <span class="tag">{{ cardItem.version || t('downloadCard.manual') }}</span>
             <span class="date">{{ cardItem.date || '' }}</span>
           </div>
         </div>
@@ -376,7 +340,7 @@ const navToRepo = () => {
         <div v-if="cardItem.changelog" class="nested-changelog-box">
           <div class="changelog-bar" @click="toggleLog">
             <span class="bar-title">
-              {{ t.changelog }}
+              {{ t('downloadCard.changelog') }}
               <span class="indicator-emoji">{{ logExpanded ? '🔼' : '🔽' }}</span>
             </span>
           </div>
@@ -386,7 +350,7 @@ const navToRepo = () => {
         </div>
 
         <div class="card-actions">
-          <template v-for="(dl, index) in (cardItem.downloads || [{label: cardItem.label || t.downloadNow, url: cardItem.url, size: cardItem.size, recommend: cardItem.recommend}])" :key="index">
+          <template v-for="(dl, index) in (cardItem.downloads || [{label: cardItem.label || t('downloadCard.downloadNow'), url: cardItem.url, size: cardItem.size, recommend: cardItem.recommend}])" :key="index">
             <a
                 v-if="dl.recommend || manualExpanded || !cardItem.downloads?.some(d => d.recommend)"
                 :href="resolveDownloadUrl(dl.url, cardItem)"
@@ -409,7 +373,7 @@ const navToRepo = () => {
               class="toggle-more-assets-btn"
               @click="manualExpanded = !manualExpanded"
           >
-            {{ manualExpanded ? t.collapse : `展开其他版本 (${cardItem.downloads.filter(d => !d.recommend).length}) 🔽` }}
+            {{ manualExpanded ? t('downloadCard.collapse') : t('downloadCard.expandOthers').replace('{count}', cardItem.downloads.filter(d => !d.recommend).length) }}
           </div>
         </div>
       </div>

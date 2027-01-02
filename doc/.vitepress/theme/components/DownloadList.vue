@@ -36,6 +36,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useData, withBase } from 'vitepress'
 import DownloadCard from './DownloadCard.vue'
+import { useI18n } from '../utils/i18n'
 import {
   resolveRepoMeta,
   transformReleases,
@@ -48,43 +49,7 @@ import {
 } from '../utils/releases'
 
 const { frontmatter, lang, localeIndex } = useData()
-
-// ---------- 多语言本地词典 ----------
-const i18n = {
-  'zh': {
-    title: '⬇️ 开源阅读 软件下载',
-    legadoTitle: '🏛️ 开源阅读及其分支',
-    thirdPartyTitle: '🎀 第三方阅读软件',
-    showAll: '显示所有分支版本',
-    moreLink: '更多平台更多软件，详见：',
-    moreBtn: '📚 软件合集',
-    copyright: '本页面仅为软件聚合下载，应用版权归原作者所有'
-  },
-  'zh-TW': {
-    title: '⬇️ 開源閱讀 軟件下載',
-    legadoTitle: '🏛️ 開源閱讀及其分支',
-    thirdPartyTitle: '🎀 第三方閱讀軟件',
-    showAll: '顯示所有分支版本',
-    moreLink: '更多平台更多軟件，詳見：',
-    moreBtn: '📚 軟件合集',
-    copyright: '本頁面僅為軟件聚合下載，應用版權歸原作者所有'
-  },
-  'en': {
-    title: '⬇️ Legado Download Center',
-    legadoTitle: '🏛️ Legado & Forks',
-    thirdPartyTitle: '🎀 Third-Party Apps',
-    showAll: 'Show all forks versions',
-    moreLink: 'For more platforms and apps, see: ',
-    moreBtn: '📚 App Collection',
-    copyright: 'This page is for aggregation only. Copyright belongs to the original authors.'
-  }
-}
-
-const t = computed(() => {
-  const currentLang = (lang.value || '')
-  const shortLang = currentLang.slice(0, 2)
-  return i18n[currentLang] || i18n[shortLang] || i18n['en'] || i18n['zh']
-})
+const { t } = useI18n()
 
 // ---------- 配置读取 ----------
 const legadoList = computed(() => frontmatter.value.legadoRepos || [])
@@ -187,14 +152,14 @@ watch(visibleRepoList, fetchVisibleReleases)
 
 <template>
   <div class="vp-download-container">
-    <h1 class="vp-h1">{{ t.title }}</h1>
+    <h1 class="vp-h1">{{ t('downloadList.title') }}</h1>
 
     <div class="category-section" v-if="visibleLegadoList.length">
-      <h2 class="category-title">{{ t.legadoTitle }}</h2>
+      <h2 class="category-title">{{ t('downloadList.legadoTitle') }}</h2>
       <div class="global-filter-bar">
         <label class="filter-checkbox-label">
           <input v-model="showAllRepos" type="checkbox" class="filter-checkbox" />
-          <span class="checkbox-custom-text">{{ t.showAll }}</span>
+          <span class="checkbox-custom-text">{{ t('downloadList.showAll') }}</span>
         </label>
         <label class="filter-checkbox-label" v-if="isZhCN">
           <input v-model="useGithubProxy" type="checkbox" class="filter-checkbox proxy-checkbox" />
@@ -215,7 +180,7 @@ watch(visibleRepoList, fetchVisibleReleases)
     </div>
 
     <div class="category-section" v-if="visibleThirdPartyList.length">
-      <h2 class="category-title">{{ t.thirdPartyTitle }}</h2>
+      <h2 class="category-title">{{ t('downloadList.thirdPartyTitle') }}</h2>
       <div class="download-grid">
         <DownloadCard
             v-for="(item, index) in visibleThirdPartyList"
@@ -231,10 +196,10 @@ watch(visibleRepoList, fetchVisibleReleases)
 
   <div class="bottom-info-banner">
     <p class="more-link-text">
-      {{ t.moreLink }}
-      <a :href="moreLink" class="banner-link"><span>{{ t.moreBtn }}</span></a>
+      {{ t('downloadList.moreLink') }}
+      <a :href="moreLink" class="banner-link"><span>{{ t('downloadList.moreBtn') }}</span></a>
     </p>
-    <p class="copyright-text">{{ t.copyright }}</p>
+    <p class="copyright-text">{{ t('downloadList.copyright') }}</p>
   </div>
 </template>
 

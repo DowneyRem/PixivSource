@@ -3,15 +3,7 @@ import { computed } from 'vue'
 import { useData, useRoute, withBase } from 'vitepress'
 import { useI18n } from '../utils/i18n'
 
-const messages = {
-    'zh-CN': {afdian: '爱发电', alipay: '支付宝转账', wechat: '微信赞赏',},
-    'zh-TW': {afdian: '愛發電', alipay: '支付寶轉帳', wechat: '微信讚賞',},
-    'en-US': {afdian: 'Afdian', alipay: 'Alipay', wechat: 'WeChat Reward',},
-    zh: { afdian: '爱发电', alipay: '支付宝转账', wechat: '微信赞赏' },
-    en: { afdian: 'Afdian', alipay: 'Alipay', wechat: 'WeChat Reward' },
-}
-
-const { t } = useI18n(messages)
+const { t } = useI18n()
 const { site } = useData()
 const route = useRoute()
 
@@ -33,13 +25,13 @@ const assetSrc = (src) => {
 }
 
 const defaultLinks = computed(() => [
-    { text: t.value.afdian, icon: '❤️', url: 'https://afdian.com/a/DowneyRem', color: '#946ce6' },
+    { text: t('sponsor.afdian'), icon: '❤️', url: 'https://afdian.com/a/DowneyRem', color: '#946ce6' },
     { text: 'GitHub Sponsors', icon: '🐙', url: 'https://github.com/sponsors/DowneyRem', color: '#000000' },
 ])
 
 const defaultQrs = computed(() => [
-    { name: t.value.alipay, image: './img/SponsorAlipay.png', logo: './img/Alipay.svg' },
-    { name: t.value.wechat, image: './img/SponsorWechatReward.png', logo: './img/WechatPay.svg' },
+    { name: t('sponsor.alipay'), image: './img/SponsorAlipay.png', logo: './img/Alipay.svg' },
+    { name: t('sponsor.wechat'), image: './img/SponsorWechatReward.png', logo: './img/WechatPay.svg' },
 ])
 
 const props = defineProps({
