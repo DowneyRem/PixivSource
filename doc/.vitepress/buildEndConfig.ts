@@ -1,6 +1,7 @@
 import type { SiteConfig } from 'vitepress'
 import fs from 'fs'
 import { join, relative } from 'path'
+import { linkSplitStyles } from './cssChunks.ts'
 import { pageRoutesFile } from './routesPlugin.ts'
 
 const HTML_CACHE_HEADERS = [
@@ -139,6 +140,11 @@ const buildRedirects = (pageUrls: string[]) => {
 export function getBuildEndHook(isCF: boolean) {
     return (siteConfig: SiteConfig) => {
         const outDir = siteConfig.outDir
+        const linkedStyles = linkSplitStyles(outDir)
+        if (linkedStyles > 0) {
+            console.log(`✅  已为页面补上 ${linkedStyles} 条异步组件样式`)
+        }
+
         const pageUrls = collectHtmlRoutes(outDir)
         const htmlPageCount = pageUrls.filter(url => url !== '/404').length
 

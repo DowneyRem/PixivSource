@@ -36,6 +36,12 @@ export default withPwa(defineConfig({
     rewrites: pageSourceRewrites,
     vite: {
         plugins: [pageRoutesDevPlugin()],
+        build: {
+            // VitePress 在自己的 build 配置里写死 cssCodeSplit: false，异步组件的
+            // <style> 会并进每一页都下载的那一份全局 CSS。主题插件的 config 在那之后
+            // 合并，这里打开后，样式跟组件 chunk 走，没渲染到的页面不下那份 CSS。
+            cssCodeSplit: true,
+        },
     },
     locales: localesConfig,
     markdown: markdownConfig,
