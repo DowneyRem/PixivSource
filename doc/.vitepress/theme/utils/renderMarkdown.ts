@@ -4,7 +4,7 @@
  * 使用 markdown-it 解析（禁用原始 HTML），并通过 DOMPurify 做白名单清洗。
  * 支持真实换行与字面量转义换行（`\\r\\n`、`\\r`、`\\n`）。
  */
-import MarkdownIt from 'markdown-it'
+import MarkdownIt, { type StateBlock } from 'markdown-it'
 import DOMPurify from 'dompurify'
 
 const md = MarkdownIt({
@@ -20,7 +20,7 @@ const LINK_STYLE = 'color:var(--vp-c-brand-1);text-decoration:underline;'
 const BRACKET_BLOCK_RE = /^\[.+\]$/
 
 // 旧实现会把独占一行的 `[xxx]` 渲染为块级加粗提示，这里用块级规则保持同样效果
-md.block.ruler.before('paragraph', 'bracket_block', (state: any, startLine: number, _endLine: number, silent: boolean) => {
+md.block.ruler.before('paragraph', 'bracket_block', (state: StateBlock, startLine: number, _endLine: number, silent: boolean) => {
     const start = state.bMarks[startLine] + state.tShift[startLine]
     const end = state.eMarks[startLine]
     const content = state.src.slice(start, end).trim()

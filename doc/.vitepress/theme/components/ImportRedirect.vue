@@ -44,7 +44,7 @@ const looksLikeJsonInput = computed(() => {
 
 // ── 防御加固：使用独立变量承载错误 ──
 const jsonError = ref('')
-let debounceTimer: any = null
+let debounceTimer: ReturnType<typeof setTimeout> | null = null
 
 watch(inputUrl, () => {
   if (debounceTimer) clearTimeout(debounceTimer)

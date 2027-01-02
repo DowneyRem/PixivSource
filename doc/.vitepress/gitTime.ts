@@ -1,3 +1,4 @@
+import type { PageData } from 'vitepress'
 import { execFile } from 'child_process'
 import fs from 'fs'
 import { dirname, join } from 'path'
@@ -232,7 +233,7 @@ export const getEffectiveTimestamp = (
 }
 
 // 页面 Git 修改时间。zh-TW 没有自身历史时用对应 zh-CN 页面，并计入嵌套 @include。
-export async function transformPageData(pageData: any) {
+export async function transformPageData(pageData: PageData) {
     if (!pageData.frontmatter) pageData.frontmatter = {}
 
     const { relativePath } = pageData
