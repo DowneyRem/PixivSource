@@ -88,6 +88,16 @@ const wip = computed(() => ({
   },
   btnHome: t('notFound.wip.btnHome'),
 }))
+
+const goHome = () => {
+  const path = shouldShowWip.value ? simplifiedPath.value || '/' : '/';
+  router.go(withBase(path));
+};
+
+// 模板里的 window 会编成组件实例上的属性。history 留在脚本里，点的是浏览器全局。
+const goBack = () => {
+  globalThis.history.back();
+};
 </script>
 
 <template>
@@ -124,13 +134,14 @@ const wip = computed(() => ({
 
       <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
         <button
-            @click="shouldShowWip ? router.go(withBase(simplifiedPath || '/')) : router.go(withBase('/'))"
+            type="button"
+            @click="goHome"
             class="btn-primary"
             :style="{ background: shouldShowWip ? '#4a9a6e' : '#5d9b9d' }"
         >
           {{ shouldShowWip ? wip.btnHome : t('notFound.btnHome') }}
         </button>
-        <button @click="window.history.back()" class="btn-secondary">
+        <button type="button" @click="goBack" class="btn-secondary">
           {{ t('notFound.btnBack') }}
         </button>
       </div>
