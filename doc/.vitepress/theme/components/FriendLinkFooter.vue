@@ -3,9 +3,16 @@ import { computed, ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useData, useRoute, withBase } from 'vitepress'
 import { data as allLangData } from './FriendLink.data.ts'
 import { useI18n } from '../utils/i18n'
+import { pageSheetInset } from '../utils/pageSheetInset'
 
-const { frontmatter, localeIndex } = useData()
+const { frontmatter, localeIndex, page } = useData()
 const { t } = useI18n()
+
+// 404 和 layout: page 同一套：不画分割线，中文列宽 172，名称不换行。
+const isNotFound = computed(() => page.value.isNotFound === true)
+const isPageLayout = computed(() =>
+    frontmatter.value.layout === 'page' || isNotFound.value
+)
 
 const friendLinkHref = computed(() => {
     const locale = localeIndex.value
@@ -16,7 +23,7 @@ const friendLinkHref = computed(() => {
 // 英文名称更长。page 布局下简繁中文用同一列宽，避免繁体名称换行时列数不一致。
 const gridMinWidth = computed(() => {
     if (localeIndex.value === 'en') return '160px'
-    if (frontmatter.value.layout === 'page') return '172px'
+    if (isPageLayout.value) return '172px'
     return '140px'
 })
 
@@ -35,7 +42,7 @@ const showFooter = computed(() => {
             frontmatter.value.friendLink !== false
 })
 
-const showDivider = computed(() => frontmatter.value.layout !== 'page')
+const showDivider = computed(() => !isPageLayout.value)
 
 function alignToContent() {
     const container = containerRef.value
@@ -43,9 +50,19 @@ function alignToContent() {
 
     const content = document.querySelector('.VPDoc .vp-doc')
             ?? document.querySelector('.VPContent .VPDoc')
-    const page = content ? null : document.querySelector('.VPPage .sheet')
-    const target = content || page
+    const sheet = content ? null : document.querySelector('.VPPage .sheet')
+    const target = content || sheet
     if (!target) {
+        // 404 没有 .VPPage .sheet，按总结页那条内容盒留白。
+        if (isNotFound.value && container.parentElement) {
+            const inset = pageSheetInset(
+                container.parentElement.getBoundingClientRect().width,
+                window.innerWidth,
+            )
+            container.style.paddingLeft = `${inset}px`
+            container.style.paddingRight = `${inset}px`
+            return
+        }
         container.style.paddingLeft = ''
         container.style.paddingRight = ''
         return
@@ -53,8 +70,8 @@ function alignToContent() {
 
     const rect = target.getBoundingClientRect()
     const style = getComputedStyle(target)
-    const padL = page ? (parseFloat(style.paddingLeft) || 0) : 0
-    const padR = page ? (parseFloat(style.paddingRight) || 0) : 0
+    const padL = sheet ? (parseFloat(style.paddingLeft) || 0) : 0
+    const padR = sheet ? (parseFloat(style.paddingRight) || 0) : 0
     const containerRect = container.parentElement.getBoundingClientRect()
 
     container.style.paddingLeft = `${Math.max(rect.left + padL - containerRect.left, 0)}px`
@@ -72,7 +89,7 @@ watch(() => route.path, () => nextTick(alignToContent))
 </script>
 
 <template>
-  <div v-if="showFooter && friendGroups.length > 0" class="fixed-friend-footer" :class="{ 'is-page': frontmatter.layout === 'page' }">
+  <div v-if="showFooter && friendGroups.length > 0" class="fixed-friend-footer" :class="{ 'is-page': isPageLayout }">
     <div class="footer-container" ref="containerRef">
       <hr class="divider" :class="{ spacer: !showDivider }" />
       <div class="footer-header">
