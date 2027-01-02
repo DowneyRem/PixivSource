@@ -143,7 +143,7 @@ repos:
 
 | 下载站点 | 推荐版本 | 备注 |
 | ------- | ------ | --- |
-| [Gitee Release](https://gitee.com/lyc486/legado/releases) | Plus | 无需代理，无需登录 |
+| [Gitee Release](https://gitee.com/lyc486/legado-E/releases) | Plus | 无需代理，无需登录 |
 | [Github Release](https://github.com/Luoyacheng/legado-E/releases) | legado_plus_releaseS.apk | 需要代理，无需登录 |
 | [Github Action](https://github.com/Luoyacheng/legado-E/actions) | | 需要代理，需要登录 |
 | [Telegram 频道](https://t.me/readsigma) | 正式版 | 需要代理，需要登录 |
