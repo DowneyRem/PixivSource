@@ -1,28 +1,33 @@
 // .vitepress/theme/index.ts
 import DefaultTheme from 'vitepress/theme'
 import 'vitepress-markdown-timeline/dist/theme/index.css'
-import { h, watch } from 'vue'
+import { defineAsyncComponent, h, watch } from 'vue'
 import BackToTop from './components/BackToTop.vue'
 import CustomFooter from './components/CustomFooter.vue'
-import DownloadCard from './components/DownloadCard.vue'
-import DownloadList from './components/DownloadList.vue'
 import DownToDiscuss from './components/DownToDiscuss.vue'
-import DragonChat from './components/DragonChat.vue'
-import FriendLink from './components/FriendLink.vue'
 import FriendLinkFooter from './components/FriendLinkFooter.vue'
-import FriendLinkFooterHome from './components/FriendLinkFooterHome.vue'
 import GiscusComments from './components/GiscusComments.vue'
-import HomeUnderline from './components/HomeUnderline.vue'
-import ImportAction from './components/ImportAction.vue'
-import ImportRedirect from './components/ImportRedirect.vue'
 import NotFound from './components/NotFound.vue'
 import PwaUpdatePrompt from './components/PwaUpdatePrompt.vue'
-import Sponsor from './components/Sponsor.vue'
-import TeamGroups from './components/TeamGroups.vue'
 import UpdateTime from './components/UpdateTime.vue'
-import SummaryIndex from './components/SummaryIndex.vue'
-import SummaryYear from './components/SummaryYear.vue'
 import './style/index.css'
+
+// 写在 Markdown 里的组件。外壳（页脚、返回顶部、更新时间）仍同步，因为每页都挂。
+const markdownComponent = (loader: () => Promise<{ default: object }>) =>
+    defineAsyncComponent(loader)
+
+const DownloadCard = markdownComponent(() => import('./components/DownloadCard.vue'))
+const DownloadList = markdownComponent(() => import('./components/DownloadList.vue'))
+const DragonChat = markdownComponent(() => import('./components/DragonChat.vue'))
+const FriendLink = markdownComponent(() => import('./components/FriendLink.vue'))
+const FriendLinkFooterHome = markdownComponent(() => import('./components/FriendLinkFooterHome.vue'))
+const HomeUnderline = markdownComponent(() => import('./components/HomeUnderline.vue'))
+const ImportAction = markdownComponent(() => import('./components/ImportAction.vue'))
+const ImportRedirect = markdownComponent(() => import('./components/ImportRedirect.vue'))
+const Sponsor = markdownComponent(() => import('./components/Sponsor.vue'))
+const SummaryIndex = markdownComponent(() => import('./components/SummaryIndex.vue'))
+const SummaryYear = markdownComponent(() => import('./components/SummaryYear.vue'))
+const TeamGroups = markdownComponent(() => import('./components/TeamGroups.vue'))
 
 // ─────────────────────────────────────────────
 // 彩虹背景动画（仅客户端）
@@ -56,8 +61,6 @@ export default {
     extends: DefaultTheme,
 
     Layout() {
-        // 不再在这里调用 useRoute()，避免 SSR 边缘问题
-        // 404 判断改为通过路由数据在客户端处理，或直接始终渲染 NotFound 插槽
         return h(DefaultTheme.Layout, null, {
             'not-found': () => h(NotFound),
             'doc-before': () => h(UpdateTime),
@@ -79,7 +82,6 @@ export default {
     },
 
     enhanceApp({ app, router }) {
-        // 注册全局组件
         app.component('DownloadCard', DownloadCard)
         app.component('DownloadList', DownloadList)
         app.component('DragonChat', DragonChat)
@@ -104,11 +106,6 @@ export default {
                 (path) => updateHomePageStyle(isHomePage(path)),
                 { immediate: false }
             )
-
-            // 可选：用 afterEach 更可靠（部分 VitePress 版本推荐）
-            // router.afterEach((to) => {
-            //     updateHomePageStyle(isHomePage(to.data?.relativePath))
-            // })
         }
     },
 }
