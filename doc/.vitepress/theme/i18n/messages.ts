@@ -70,10 +70,11 @@ export const uiMessages = {
         '你在這錯綜複雜的龍穴迷路了',
         "You've lost your way in this maze of a dragon's den.",
     ),
-    'notFound.desc.line2': row(
-        '<strong>唐龙龙</strong>正在角落里打盹，尾巴尖还一晃一晃的',
-        '<strong>唐龍龍</strong>正在角落裡打盹，尾巴尖還一晃一晃的',
-        '<strong>Downey Rem</strong> is dozing in the corner, his tail tip twitching.',
+    'notFound.desc.line2Name': row('唐龙龙', '唐龍龍', 'Downey Rem'),
+    'notFound.desc.line2Rest': row(
+        '正在角落里打盹，尾巴尖还一晃一晃的',
+        '正在角落裡打盹，尾巴尖還一晃一晃的',
+        ' is dozing in the corner, his tail tip twitching.',
     ),
     'notFound.desc.line3': row(
         '趁他还没被你的脚步声吵醒，赶紧原路溜回去吧！',
@@ -94,10 +95,11 @@ export const uiMessages = {
         '此版本頁面尚未編寫完成。',
         'This version is still being drafted.',
     ),
-    'notFound.wip.desc.line2': row(
-        '<strong>唐龙龙</strong>正在忙着翻译卷轴。',
-        '<strong>唐龍龍</strong>正在忙著翻譯卷軸。',
-        '<strong>Downey Rem</strong> is busy translating the scrolls.',
+    'notFound.wip.desc.line2Name': row('唐龙龙', '唐龍龍', 'Downey Rem'),
+    'notFound.wip.desc.line2Rest': row(
+        '正在忙着翻译卷轴。',
+        '正在忙著翻譯卷軸。',
+        ' is busy translating the scrolls.',
     ),
     'notFound.wip.desc.line3': row(
         '你可以先查看简体中文版本！',

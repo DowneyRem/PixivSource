@@ -50,6 +50,7 @@ describe('uiMessages', () => {
         assert.equal(lookupUiMessage('en-US', 'teamGroups.sponsor'), 'Sponsor')
         assert.equal(lookupUiMessage('zh-CN', 'downloadList.title'), '⬇️ 开源阅读 软件下载')
         assert.equal(lookupUiMessage('en-US', 'importRedirect.title'), '🚀 One-Click Import')
+        assert.equal(lookupUiMessage('zh-TW', 'notFound.desc.line2Rest'), '正在角落裡打盹，尾巴尖還一晃一晃的')
         assert.equal(lookupUiMessage('zh-CN', 'summarySponsor.perks').length, 4)
         assert.equal(lookupUiMessage('en-US', 'summarySponsor.perks').length, 5)
     })

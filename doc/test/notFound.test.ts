@@ -24,6 +24,9 @@ describe('NotFound', () => {
         assert.equal(template.code.includes('window'), false)
         assert.match(template.code, /goBack/)
         assert.match(script.content, /globalThis\.history\.back\(/)
+        assert.equal(source.includes('v-html'), false)
+        assert.equal(template.code.includes('innerHTML'), false)
+        assert.match(source, /<strong>/)
     })
 
     it('颜色跟主题变量走，不再写死色值', () => {

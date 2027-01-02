@@ -39,7 +39,8 @@ const wip = computed(() => ({
   heading: t('notFound.wip.heading'),
   desc: {
     line1: t('notFound.wip.desc.line1'),
-    line2: t('notFound.wip.desc.line2'),
+    line2Name: t('notFound.wip.desc.line2Name'),
+    line2Rest: t('notFound.wip.desc.line2Rest'),
     line3: t('notFound.wip.desc.line3'),
   },
   btnHome: t('notFound.wip.btnHome'),
@@ -70,7 +71,7 @@ const goBack = () => {
 
       <p class="desc">
         {{ shouldShowWip ? wip.desc.line1 : t('notFound.desc.line1') }}<br>
-        <span v-html="shouldShowWip ? wip.desc.line2 : t('notFound.desc.line2')"></span><br>
+        <strong>{{ shouldShowWip ? wip.desc.line2Name : t('notFound.desc.line2Name') }}</strong>{{ shouldShowWip ? wip.desc.line2Rest : t('notFound.desc.line2Rest') }}<br>
         {{ shouldShowWip ? wip.desc.line3 : t('notFound.desc.line3') }}
       </p>
 
