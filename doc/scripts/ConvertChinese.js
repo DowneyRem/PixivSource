@@ -7,11 +7,24 @@
  * （已在 package.json 中配置为 docs:convert / predocs:build / predocs:dev 脚本）
  */
 
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync, unlinkSync, rmdirSync } from 'fs'
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync, unlinkSync, rmdirSync, realpathSync } from 'fs'
 import { relative, dirname, join } from 'path'
+import { fileURLToPath } from 'url'
 import { Converter } from 'opencc-js'
 
-console.log('🔄 开始执行简转繁...')
+const isDirectRun = (() => {
+    const entry = process.argv[1]
+    if (!entry) return false
+    try {
+        return realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url))
+    } catch {
+        return false
+    }
+})()
+
+if (isDirectRun) {
+    console.log('🔄 开始执行简转繁...')
+}
 
 // ─── 配置 ─────────────────────────────────────────────────────────────────
 const SOURCE_DIR = 'doc/zh-CN'   // 简体中文文档根目录
@@ -52,7 +65,7 @@ const converter = Converter({ from: 'cn', to: 'twp' })
  * - 跳过 YAML frontmatter 的 key，并支持 BOM / 前置空行
  * - 正常转换所有中文文字内容
  */
-function convertMarkdown(text, relPath = '') {
+export function convertMarkdown(text, relPath = '') {
     const source = text.replace(/^\uFEFF/, '')
     const eol = source.includes('\r\n') ? '\r\n' : '\n'
     const lines = source.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n')
@@ -465,4 +478,6 @@ function main() {
     }
 }
 
-main()
+if (isDirectRun) {
+    main()
+}
