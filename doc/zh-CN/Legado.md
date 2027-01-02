@@ -55,21 +55,6 @@ repos:
     prerelease: false
     recommend: .hap
     show_assets: 2
-
-  - name: 轻悦时光
-    icon: /img/QYSG.png
-    desc: 纯本地的多端兼容阅读器
-    version: 鸿蒙最新版
-    downloads:
-      - label: 鸿蒙商店
-        url: https://appgallery.huawei.com/app/detail?id=com.q9uo11.nread
-        recommend: true
-      - label: 鸿蒙测试
-        url: https://appgallery.huawei.com/apptest/4D2LMwvyQgH
-        recommend: true
-      - label: 官方网站
-        url: https://www.qread.xyz
-        recommend: false
 ---
 
 <div align="center">
@@ -476,10 +461,6 @@ repos:
 | [Gitee Release](https://gitee.com/mgz0227/legado-Harmony/releases) | 无需代理，无需登录 |
 
 
-### 📚 [轻悦时光](https://www.qread.xyz/) {#qysgHarmony}
-<DownloadCard :frontmatter-index="4" />
-
-
 ## 跨平台 {#MultiPlatform}
 ### ✅ 兼容软件 {#MultiPlatformCompatibility}
 > [!IMPORTANT]
@@ -513,6 +494,7 @@ repos:
 | [官网](https://www.qread.xyz/#download) | 无需代理，无需登录 |
 | [Github Release](https://github.com/autobcb/qysg/releases) | 需要代理，无需登录 |
 | [华为应用市场](https://appgallery.huawei.com/app/detail?id=com.q9uo11.nread) | 无需代理，无需登录 |
+| [鸿蒙测试](https://appgallery.huawei.com/apptest/4D2LMwvyQgH) | 无需代理，无需登录 |
 | [百度网盘](https://pan.baidu.com/s/1qEarjwyfQcF0r8mao2JdnA?pwd=dkbd#list/path=%2F%E8%BD%BB%E6%82%A6%E6%97%B6%E5%85%89) | 无需代理，需要登录 |
 | [iOS TestFlight](https://api.qread.xyz/tf) | 需要代理，无需登录 |
 
