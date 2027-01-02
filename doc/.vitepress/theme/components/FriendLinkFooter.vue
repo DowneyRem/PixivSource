@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useData, useRoute, withBase } from 'vitepress'
 import { data as allLangData } from './FriendLink.data.ts'

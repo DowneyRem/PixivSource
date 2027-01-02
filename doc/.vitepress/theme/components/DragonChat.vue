@@ -24,7 +24,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { withBase, useData } from 'vitepress'
 import { ref, onMounted, computed } from 'vue'
 

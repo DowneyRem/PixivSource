@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, computed } from 'vue'
 import { useI18n } from '../utils/i18n'
 

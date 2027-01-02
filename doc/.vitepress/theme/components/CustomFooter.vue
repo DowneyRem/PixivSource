@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { useData, useRoute } from 'vitepress'
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 

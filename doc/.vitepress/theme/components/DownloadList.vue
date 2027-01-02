@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * DownloadList.vue
  * 软件下载页面组件，负责：

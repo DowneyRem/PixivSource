@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import { useData, withBase } from 'vitepress'
 import { useI18n } from '../utils/i18n'

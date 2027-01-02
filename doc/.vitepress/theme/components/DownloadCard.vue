@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * DownloadCard.vue
  * 单张下载卡片组件。
