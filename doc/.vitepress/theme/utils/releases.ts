@@ -1,5 +1,18 @@
+import {
+    GITHUB_API_BASE,
+    GITHUB_CACHE_TTL,
+    GITHUB_WEB_BASE,
+    parseGithubRepoPath,
+    transformGithubRelease,
+} from './githubRelease.ts'
+import {
+    GITEE_API_BASE,
+    GITEE_CACHE_TTL,
+    GITEE_WEB_BASE,
+    parseGiteeRepoPath,
+    transformGiteeRelease,
+} from './giteeRelease.ts'
 import { RELEASE_PER_PAGE, fetchReleasePage } from './releaseAttempts.ts'
-import { giteeReleaseTag } from './giteeRelease.ts'
 import { renderMarkdown } from './renderMarkdown'
 
 // ── 类型定义 ──
@@ -29,131 +42,23 @@ export interface RepoMeta {
 
 const MAX_RELEASE_PAGES = 5
 
-/**
- * 解析仓库路径（owner/repo），保留大小写并移除 .git 后缀。
- * 同时支持网页地址与 API 地址。
- */
-const parseRepoPath = (urlField: string, platform: Platform): string | null => {
-    const raw = urlField?.trim()
-    if (!raw) return null
-
-    const withProtocol = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`
-
-    try {
-        const parsed = new URL(withProtocol)
-        const host = parsed.hostname.toLowerCase().replace(/^www\./, '')
-        const segments = parsed.pathname.split('/').filter(Boolean).map((segment) => {
-            try {
-                return decodeURIComponent(segment)
-            } catch {
-                return segment
-            }
-        })
-
-        let owner: string | undefined
-        let repo: string | undefined
-
-        if (platform === 'github') {
-            if (host === 'api.github.com') {
-                if (segments[0] !== 'repos') return null
-                owner = segments[1]
-                repo = segments[2]
-            } else if (host === 'github.com') {
-                owner = segments[0]
-                repo = segments[1]
-            } else {
-                return null
-            }
-        } else {
-            if (host !== 'gitee.com') return null
-            if (segments[0] === 'api' && segments[1] === 'v5' && segments[2] === 'repos') {
-                owner = segments[3]
-                repo = segments[4]
-            } else {
-                owner = segments[0]
-                repo = segments[1]
-            }
-        }
-
-        if (!owner || !repo) return null
-        repo = repo.replace(/\.git$/i, '')
-        if (!repo) return null
-
-        return `${owner}/${repo}`
-    } catch {
-        return null
-    }
-}
-
-/**
- * 仅过滤源码归档类资源，避免误隐藏真实的 zip / tar.gz 安装包。
- */
-const isSourceArchiveAsset = (name: unknown) => {
-    const lower = String(name || '').trim().toLowerCase()
-    return /^source\s*code(?:\s*\([^)]*\))?$/.test(lower) || /^source\.(?:zip|tar\.gz)$/.test(lower)
-}
-
 // ── 平台配置表 ──
 const PLATFORM_CONFIGS: Record<Platform, PlatformConfig> = {
     github: {
-        apiBase: 'https://api.github.com/repos/',
-        webBase: 'https://github.com/',
-        cacheTTL: 60 * 60 * 1000,
-
-        normalizeRepoPath: (url) => parseRepoPath(url, 'github'),
-
-        transformRelease: (item, repoWebUrl) => ({
-            tag_name: item.tag_name,
-            prerelease: item.prerelease,
-            published_at: item.published_at,
-            body: renderMarkdown(item.body || ''),
-            html_url: item.html_url,
-            assets: (item.assets || [])
-                .filter((a: any) => !isSourceArchiveAsset(a.name))
-                .map((a: any) => ({
-                    id: a.id,
-                    name: a.name,
-                    browser_download_url: a.browser_download_url,
-                    size: a.size,
-                })),
-        }),
+        apiBase: GITHUB_API_BASE,
+        webBase: GITHUB_WEB_BASE,
+        cacheTTL: GITHUB_CACHE_TTL,
+        normalizeRepoPath: parseGithubRepoPath,
+        transformRelease: (item, repoWebUrl) => transformGithubRelease(item, repoWebUrl, renderMarkdown),
     },
 
     gitee: {
-        apiBase: 'https://gitee.com/api/v5/repos/',
-        webBase: 'https://gitee.com/',
-        cacheTTL: 30 * 60 * 1000,
+        apiBase: GITEE_API_BASE,
+        webBase: GITEE_WEB_BASE,
+        cacheTTL: GITEE_CACHE_TTL,
         shouldReverse: true,
-
-        normalizeRepoPath: (url) => parseRepoPath(url, 'gitee'),
-
-        transformRelease: (item, repoWebUrl) => {
-            const rawAssets = item.assets || [];
-            const filteredAssets = rawAssets.filter((asset: any) => !isSourceArchiveAsset(asset.name));
-
-            const isPrerelease = item.prerelease ||
-                ['beta', 'alpha', 'pre'].some(k => String(item.tag_name).toLowerCase().includes(k));
-
-            const { rawTag, displayTag } = giteeReleaseTag(item.tag_name, item.name);
-
-            const latestAssetDate = rawAssets.length
-                ? rawAssets.reduce((latest: string, a: any) => a.updated_at > latest ? a.updated_at : latest, rawAssets[0].updated_at)
-                : null;
-
-            return {
-                tag_name: displayTag,
-                prerelease: isPrerelease,
-                published_at: latestAssetDate || item.created_at,
-                body: renderMarkdown(item.body || ''),
-                html_url: `${repoWebUrl}/releases/tag/${encodeURIComponent(rawTag)}`,
-                assets: filteredAssets.map((asset: any) => ({
-                    id: asset.browser_download_url,
-                    name: asset.name,
-                    browser_download_url: asset.browser_download_url,
-                    size: null,
-                })),
-            };
-        },
+        normalizeRepoPath: parseGiteeRepoPath,
+        transformRelease: (item, repoWebUrl) => transformGiteeRelease(item, repoWebUrl, renderMarkdown),
     },
 };
 

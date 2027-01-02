@@ -1,44 +1,25 @@
+import { buildGithubReleaseCandidates, type ReleaseCandidate } from './githubRelease.ts'
+import { buildGiteeReleaseCandidates } from './giteeRelease.ts'
+
+export type { ReleaseCandidate }
 export type ReleasePlatform = 'github' | 'gitee'
 
 export const RELEASE_PER_PAGE = 100
-// Worker 只等 2 秒。furry.pub 等 4 秒。两条都超时时，官方 API 仍能用满 8 秒。
-export const WORKER_TIMEOUT_MS = 2000
-export const PROXY_TIMEOUT_MS = 4000
-export const REQUEST_TIMEOUT_MS = 8000
+// 三路各 4 秒，总时限 15 秒，最后一路仍能跑完。
 export const TOTAL_FETCH_TIMEOUT_MS = 15000
 
-const encodeRepoPath = (repoPath: string) =>
-    repoPath.split('/').map((part) => encodeURIComponent(part)).join('/')
-
-export const buildReleaseCandidateUrls = (
+export const buildReleaseCandidates = (
     platform: ReleasePlatform,
     repoPath: string,
     page: number,
-    perPage: number
-): string[] => {
-    const encodedRepoPath = encodeRepoPath(repoPath)
-    const query = `per_page=${perPage}&page=${page}`
-
-    if (platform === 'gitee') {
-        return [
-            `https://gitee.com/api/v5/repos/${encodedRepoPath}/releases?${query}`,
-        ]
-    }
-
-    // 国内直连 api.github.com 经常失败。先试自己的 Worker，再换 furry.pub。
-    return [
-        `https://legado-repo.tnt-wwxs-tz.workers.dev/?platform=github&repo=${encodeURIComponent(repoPath)}&per_page=${perPage}&page=${page}`,
-        `https://githubdl.furry.pub/https://api.github.com/repos/${encodedRepoPath}/releases?${query}`,
-        `https://api.github.com/repos/${encodedRepoPath}/releases?${query}`,
-    ]
-}
+    perPage: number,
+): ReleaseCandidate[] => platform === 'gitee'
+    ? buildGiteeReleaseCandidates(repoPath, page, perPage)
+    : buildGithubReleaseCandidates(repoPath, page, perPage)
 
 export type ReleaseAttemptDeps = {
     fetchImpl: typeof fetch
     now: () => number
-    workerTimeoutMs: number
-    proxyTimeoutMs: number
-    requestTimeoutMs: number
     totalTimeoutMs: number
     timeoutSignal: (ms: number) => AbortSignal
 }
@@ -48,37 +29,30 @@ export type ReleaseAttemptDeps = {
  * 总时限用尽后不再往下试。
  */
 export const takeFirstJsonArray = async (
-    urls: readonly string[],
+    candidates: readonly ReleaseCandidate[],
     platform: string,
     deps: ReleaseAttemptDeps,
 ): Promise<{ ok: true, data: any[] } | { ok: false, error: unknown }> => {
     const deadline = deps.now() + deps.totalTimeoutMs
     let lastError: unknown = null
 
-    for (let index = 0; index < urls.length; index++) {
-        const url = urls[index]
+    for (const candidate of candidates) {
         const remaining = deadline - deps.now()
         if (remaining <= 0) break
 
-        const attemptTimeout = index === urls.length - 1
-            ? deps.requestTimeoutMs
-            : index === 0
-                ? deps.workerTimeoutMs
-                : deps.proxyTimeoutMs
-
         try {
-            const res = await deps.fetchImpl(url, {
+            const res = await deps.fetchImpl(candidate.url, {
                 headers: {
                     'User-Agent': 'Legado-Download-Page',
                     'Accept': 'application/json'
                 },
                 cache: 'no-store',
-                signal: deps.timeoutSignal(Math.min(attemptTimeout, remaining))
+                signal: deps.timeoutSignal(Math.min(candidate.timeoutMs, remaining))
             })
 
             if (!res.ok) {
                 lastError = new Error(`HTTP ${res.status}`)
-                console.warn(`[失败 ${platform}]`, url.substring(0, 60), `HTTP ${res.status}`)
+                console.warn(`[失败 ${platform}]`, candidate.url.substring(0, 60), `HTTP ${res.status}`)
                 continue
             }
 
@@ -86,10 +60,10 @@ export const takeFirstJsonArray = async (
             if (Array.isArray(data)) return { ok: true, data }
 
             lastError = new Error('响应不是数组')
-            console.warn(`[失败 ${platform}]`, url.substring(0, 60), '响应不是数组')
+            console.warn(`[失败 ${platform}]`, candidate.url.substring(0, 60), '响应不是数组')
         } catch (error) {
             lastError = error
-            console.warn(`[失败 ${platform}]`, url.substring(0, 60), (error as Error)?.message)
+            console.warn(`[失败 ${platform}]`, candidate.url.substring(0, 60), (error as Error)?.message)
         }
     }
 
@@ -101,13 +75,11 @@ export const fetchReleasePage = async (
     repoPath: string,
     page: number
 ): Promise<any[]> => {
-    const attempts = buildReleaseCandidateUrls(platform, repoPath, page, RELEASE_PER_PAGE)
+    const attempts = buildReleaseCandidates(platform, repoPath, page, RELEASE_PER_PAGE)
     const result = await takeFirstJsonArray(attempts, platform, {
-        fetchImpl: fetch,
+        // 必须直接调用 fetch。赋给对象再调用会丢掉 Window，浏览器抛 Illegal invocation。
+        fetchImpl: (input, init) => fetch(input, init),
         now: () => Date.now(),
-        workerTimeoutMs: WORKER_TIMEOUT_MS,
-        proxyTimeoutMs: PROXY_TIMEOUT_MS,
-        requestTimeoutMs: REQUEST_TIMEOUT_MS,
         totalTimeoutMs: TOTAL_FETCH_TIMEOUT_MS,
         timeoutSignal: (ms) => AbortSignal.timeout(ms),
     })
