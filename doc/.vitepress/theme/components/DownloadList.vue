@@ -30,7 +30,6 @@
  *   date: "2025/01/01"
  *   size: "12.3 MB"
  *   recommend: true
- *   changelog: "- 修复了 xxx\n- 新增了 yyy"
  */
 
 import { computed, onMounted, ref, watch } from 'vue'
@@ -46,14 +45,26 @@ import {
   readStaleCache,
   writeCache,
   CACHE_TTL,
+  type NormalizedRelease,
 } from '../utils/releases'
+
+type RepoItem = {
+  link?: string
+  github?: string
+  url?: string
+  hide?: boolean
+  prerelease?: boolean
+}
 
 const { frontmatter, localeIndex } = useData()
 const { t, locale } = useI18n()
 
 // ---------- 配置读取 ----------
-const legadoList = computed(() => frontmatter.value.legadoRepos || [])
-const thirdPartyList = computed(() => frontmatter.value.thirdPartyRepos || [])
+const asRepoList = (value: unknown): RepoItem[] =>
+    Array.isArray(value) ? value.filter((item): item is RepoItem => Boolean(item) && typeof item === 'object') : []
+
+const legadoList = computed(() => asRepoList(frontmatter.value.legadoRepos))
+const thirdPartyList = computed(() => asRepoList(frontmatter.value.thirdPartyRepos))
 
 // ---------- 全局开关 ----------
 const showAllRepos = ref(false)
@@ -63,8 +74,8 @@ const isZhCN = computed(() => locale.value === 'zh-CN')
 // ---------- 下载加速配置 ----------
 const GITHUB_PROXY = 'https://githubdl.furry.pub/'
 
-const getDownloadUrl = (originalUrl) => {
-  if (!originalUrl || typeof originalUrl !== 'string') return originalUrl
+const getDownloadUrl = (originalUrl?: string) => {
+  if (!originalUrl || typeof originalUrl !== 'string') return ''
 
   if (!useGithubProxy.value) return originalUrl
 
@@ -95,19 +106,19 @@ const moreLink = computed(() => {
 })
 
 // ---------- API 数据存储 ----------
-const releaseMap = ref({})
-const loadingMap = ref({})
+const releaseMap = ref<Record<string, NormalizedRelease[]>>({})
+const loadingMap = ref<Record<string, boolean>>({})
 
-const getRepoKey = (item) => item?.link || item?.github || ''
+const getRepoKey = (item?: RepoItem | null) => item?.link || item?.github || ''
 
 // ---------- 取目标 Release ----------
-const getTargetReleaseForItem = (repoItem) => {
+const getTargetReleaseForItem = (repoItem: RepoItem) => {
   const releases = releaseMap.value[getRepoKey(repoItem)]
   return getTargetRelease(releases, repoItem)
 }
 
 // ---------- 拉取 Release ----------
-const fetchRepoRelease = async (repoItem) => {
+const fetchRepoRelease = async (repoItem: RepoItem) => {
   const repoKey = getRepoKey(repoItem)
   if (!repoKey) return
   if (releaseMap.value[repoKey] || loadingMap.value[repoKey]) return

@@ -22,7 +22,6 @@
  *     desc: 纯本地的多端兼容阅读器
  *     version: v2.5.0
  *     date: 2026/07/14
- *     changelog: "<ul><li>修复已知问题</li><li>性能优化</li><li>新增鸿蒙原生支持</li></ul>"
  *     downloads:
  *       - label: 鸿蒙版下载
  *         url: https://appgallery.huawei.com/app/detail?id=com.q9uo11.nread
@@ -56,34 +55,49 @@ import {
   readStaleCache,
   writeCache,
   CACHE_TTL,
+  type NormalizedRelease,
 } from '../utils/releases'
 
-const props = defineProps({
-  item: {
-    type: Object,
-    default: null,
-  },
-  release: {
-    type: Object,
-    default: undefined,
-  },
-  loading: {
-    type: Boolean,
-    default: false,
-  },
-  getDownloadUrl: {
-    type: Function,
-    default: null,
-  },
-  frontmatterSource: {
-    type: String,
-    default: 'repos',
-    validator: value => ['repos', 'manual'].includes(value),
-  },
-  frontmatterIndex: {
-    type: Number,
-    default: 0,
-  },
+type DownloadLink = {
+  label?: string
+  url?: string
+  size?: string
+  recommend?: boolean
+}
+
+type DownloadCardItem = {
+  name?: string
+  desc?: string
+  icon?: string
+  link?: string
+  github?: string
+  url?: string
+  recommend?: string | boolean
+  show_assets?: number | string
+  prerelease?: boolean
+  hide?: boolean
+  version?: string
+  date?: string
+  label?: string
+  size?: string
+  downloads?: DownloadLink[]
+}
+
+type DownloadUrlResolver = (assetUrl?: string, item?: DownloadCardItem) => string
+
+const props = withDefaults(defineProps<{
+  item?: DownloadCardItem | null
+  release?: NormalizedRelease | null
+  loading?: boolean
+  getDownloadUrl?: DownloadUrlResolver | null
+  frontmatterSource?: 'repos' | 'manual'
+  frontmatterIndex?: number
+}>(), {
+  item: null,
+  loading: false,
+  getDownloadUrl: null,
+  frontmatterSource: 'repos',
+  frontmatterIndex: 0,
 })
 
 const { frontmatter } = useData()
@@ -92,12 +106,19 @@ const { t } = useI18n()
 const logExpanded = ref(false)
 const assetsExpanded = ref(false)
 const manualExpanded = ref(false)
-const platformIconEl = ref(null)
-const localRelease = ref(null)
+const platformIconEl = ref<HTMLElement | null>(null)
+const localRelease = ref<NormalizedRelease | null>(null)
 const localLoading = ref(false)
 
-const frontmatterList = computed(() => frontmatter.value?.[props.frontmatterSource] || [])
-const cardItem = computed(() => props.item || frontmatterList.value[props.frontmatterIndex] || {})
+const isCardItem = (value: unknown): value is DownloadCardItem =>
+  Boolean(value) && typeof value === 'object'
+
+const frontmatterList = computed(() => {
+  const source = props.frontmatterSource === 'manual' ? 'manual' : 'repos'
+  const list = frontmatter.value?.[source]
+  return Array.isArray(list) ? list.filter(isCardItem) : []
+})
+const cardItem = computed<DownloadCardItem>(() => props.item || frontmatterList.value[props.frontmatterIndex] || {})
 
 const hasInjectedRelease = computed(() => props.release !== undefined)
 const displayRelease = computed(() => hasInjectedRelease.value ? props.release : localRelease.value)
@@ -180,8 +201,8 @@ const sortedAssets = computed(() => {
   if (!displayRelease.value?.assets) return []
   const keyword = cardItem.value.recommend
   return [...displayRelease.value.assets].sort((a, b) => {
-    if (!keyword) return 0
-    const kw = keyword.split(" ")
+    if (typeof keyword !== 'string' || !keyword) return 0
+    const kw = keyword.split(' ')
     const aIndex = kw.findIndex(k => a.name.toLowerCase().includes(k.toLowerCase()))
     const bIndex = kw.findIndex(k => b.name.toLowerCase().includes(k.toLowerCase()))
     const aMatch = aIndex !== -1
@@ -203,31 +224,30 @@ const hiddenCount = computed(() => {
   return Math.max(0, sortedAssets.value.length - Number(cardItem.value.show_assets))
 })
 
-const formatSize = (bytes) => {
+const formatSize = (bytes?: number | null) => {
   if (!bytes) return ''
   return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
 }
 
-const formatDate = (isoString) => {
+const formatDate = (isoString?: string | null) => {
   if (!isoString) return ''
   const date = new Date(isoString)
   return `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')}`
 }
 
-const isRecommend = (assetName) => {
-  const kw = cardItem.value.recommend?.split(" ") || []
+const isRecommend = (assetName: string) => {
+  const keyword = cardItem.value.recommend
+  const kw = typeof keyword === 'string' ? keyword.split(' ') : []
   return kw.some(item => item && assetName.includes(item))
 }
 
-const defaultDownloadUrl = (assetUrl, item) => assetUrl || item.url || ''
-
-const resolveIcon = (icon) => {
+const resolveIcon = (icon?: string) => {
   if (typeof icon !== 'string' || !icon) return icon
   return /^https?:\/\//.test(icon) ? icon : withBase(icon)
 }
 
-const resolveDownloadUrl = (assetUrl, item) => {
-  const resolver = props.getDownloadUrl || ((u) => u || '')
+const resolveDownloadUrl = (assetUrl: string | undefined, item: DownloadCardItem) => {
+  const resolver = props.getDownloadUrl || ((url?: string) => url || '')
   let finalUrl = resolver(assetUrl, item)
   if (finalUrl?.endsWith('.json')) {
     const regex = /github\.com\/([^/]+)\/([^/]+)\/releases\/download\/([^/]+)\/(.+)$/
@@ -334,18 +354,6 @@ const navToRepo = () => {
           <div class="meta">
             <span class="tag">{{ cardItem.version || t('downloadCard.manual') }}</span>
             <span class="date">{{ cardItem.date || '' }}</span>
-          </div>
-        </div>
-
-        <div v-if="cardItem.changelog" class="nested-changelog-box">
-          <div class="changelog-bar" @click="toggleLog">
-            <span class="bar-title">
-              {{ t('downloadCard.changelog') }}
-              <span class="indicator-emoji">{{ logExpanded ? '🔼' : '🔽' }}</span>
-            </span>
-          </div>
-          <div class="changelog-body" :class="{ 'is-open': logExpanded }">
-            <div class="markdown-render" v-html="cardItem.changelog"></div>
           </div>
         </div>
 
