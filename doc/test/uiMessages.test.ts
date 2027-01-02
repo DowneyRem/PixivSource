@@ -22,14 +22,24 @@ describe('uiMessages', () => {
         }
     })
 
-    it('按站点 lang 取值，未知语言回到简体', () => {
+    it('繁体和港澳台走 zh-TW，简体走 zh-CN', () => {
         assert.equal(resolveUiLocale('zh-CN'), 'zh-CN')
-        assert.equal(resolveUiLocale('zh-TW'), 'zh-TW')
-        assert.equal(resolveUiLocale('en-US'), 'en-US')
+        assert.equal(resolveUiLocale('zh-Hans'), 'zh-CN')
+        assert.equal(resolveUiLocale('zh-Hans-CN'), 'zh-CN')
+        assert.equal(resolveUiLocale('zh-SG'), 'zh-CN')
         assert.equal(resolveUiLocale('zh'), 'zh-CN')
+        assert.equal(resolveUiLocale('zh-TW'), 'zh-TW')
+        assert.equal(resolveUiLocale('zh-HK'), 'zh-TW')
+        assert.equal(resolveUiLocale('zh-MO'), 'zh-TW')
+        assert.equal(resolveUiLocale('zh-Hant'), 'zh-TW')
+        assert.equal(resolveUiLocale('zh-Hant-HK'), 'zh-TW')
+        assert.equal(resolveUiLocale('zh-Hant-CN'), 'zh-TW')
+        assert.equal(resolveUiLocale('zh-Hans-TW'), 'zh-TW')
+        assert.equal(resolveUiLocale('zh_HK'), 'zh-TW')
+        assert.equal(resolveUiLocale('ZH-tw'), 'zh-TW')
+        assert.equal(resolveUiLocale('en-US'), 'en-US')
         assert.equal(resolveUiLocale('en'), 'en-US')
         assert.equal(resolveUiLocale('ja-JP'), 'zh-CN')
-        assert.equal(resolveUiLocale('zh-HK'), 'zh-CN')
         assert.equal(resolveUiLocale(''), 'zh-CN')
     })
 

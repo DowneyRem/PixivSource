@@ -202,17 +202,40 @@ export const uiMessages = {
 
 export type UiMessageKey = keyof typeof uiMessages
 
-const LOCALE_BY_LANG: Record<string, UiLocale> = {
-    'zh-CN': 'zh-CN',
-    'zh-TW': 'zh-TW',
-    'en-US': 'en-US',
-    zh: 'zh-CN',
-    en: 'en-US',
-}
+const TRADITIONAL_REGIONS = new Set(['TW', 'HK', 'MO', '158', '344', '446'])
 
-/** 把 VitePress lang 收成这张表里的三种 locale。没有对应语言时用站点默认 zh-CN。 */
+/**
+ * 简体收成 zh-CN，繁体收成 zh-TW。
+ * 港澳台走 zh-TW。带 Hant 的也走 zh-TW，带 Hans 的走 zh-CN。
+ * 英文走 en-US。其余用站点默认 zh-CN。
+ */
 export function resolveUiLocale(lang: string): UiLocale {
-    return LOCALE_BY_LANG[lang] ?? 'zh-CN'
+    const subtags = lang.trim().replace(/_/g, '-').split('-').filter(Boolean)
+    const language = subtags[0]?.toLowerCase() ?? ''
+    if (!language) return 'zh-CN'
+    if (language === 'en') return 'en-US'
+    if (language !== 'zh') return 'zh-CN'
+
+    let script: 'hans' | 'hant' | null = null
+    let region = ''
+    for (const subtag of subtags.slice(1)) {
+        const lower = subtag.toLowerCase()
+        if (lower === 'hans' || lower === 'chs') {
+            script = 'hans'
+            continue
+        }
+        if (lower === 'hant' || lower === 'cht') {
+            script = 'hant'
+            continue
+        }
+        if (/^[a-z]{2}$/i.test(subtag) || /^\d{3}$/.test(subtag)) {
+            region = subtag.toUpperCase()
+        }
+    }
+
+    if (TRADITIONAL_REGIONS.has(region)) return 'zh-TW'
+    if (script === 'hant') return 'zh-TW'
+    return 'zh-CN'
 }
 
 export function lookupUiMessage<K extends UiMessageKey>(

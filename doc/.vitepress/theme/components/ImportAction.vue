@@ -11,7 +11,7 @@ const props = defineProps({
 const { frontmatter } = useData()
 const route = useRoute()
 
-const { t, lang } = useI18n()
+const { t, locale } = useI18n()
 
 const pageType = computed(() => {
     const path = route.path.toLowerCase()
@@ -26,13 +26,9 @@ const computedTitle = computed(() => {
 })
 
 const computedLink = computed(() => {
-    const currentLang = lang.value || 'zh-CN'
-    const shortLang = currentLang.split('-')[0]
-
-    if (shortLang === 'zh' && currentLang !== 'zh-CN') return `/${currentLang}/Import`
-    if (shortLang === 'en') return `/en/Import`
-    if (shortLang !== 'zh') return `/${shortLang}/Import`
-    return `/Import`
+    if (locale.value === 'zh-TW') return '/zh-TW/Import'
+    if (locale.value === 'en-US') return '/en/Import'
+    return '/Import'
 })
 
 const computedActions = computed(() => props.actions || frontmatter.value.actions || [])

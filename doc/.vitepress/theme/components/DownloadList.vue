@@ -48,8 +48,8 @@ import {
   CACHE_TTL,
 } from '../utils/releases'
 
-const { frontmatter, lang, localeIndex } = useData()
-const { t } = useI18n()
+const { frontmatter, localeIndex } = useData()
+const { t, locale } = useI18n()
 
 // ---------- 配置读取 ----------
 const legadoList = computed(() => frontmatter.value.legadoRepos || [])
@@ -58,7 +58,7 @@ const thirdPartyList = computed(() => frontmatter.value.thirdPartyRepos || [])
 // ---------- 全局开关 ----------
 const showAllRepos = ref(false)
 const useGithubProxy = ref(false)
-const isZhCN = computed(() => lang.value === 'zh-CN')
+const isZhCN = computed(() => locale.value === 'zh-CN')
 
 // ---------- 下载加速配置 ----------
 const GITHUB_PROXY = 'https://githubdl.furry.pub/'

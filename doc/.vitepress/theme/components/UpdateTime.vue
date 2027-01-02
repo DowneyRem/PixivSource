@@ -4,14 +4,14 @@ import { useData } from 'vitepress'
 import { useI18n } from '../utils/i18n'
 
 const { page, frontmatter } = useData()
-const { t, lang } = useI18n()
+const { t, locale } = useI18n()
 
 const timestamp = computed(() => frontmatter.value.lastUpdated || page.value.lastUpdated)
 const showLastUpdated = computed(() => {
   if (frontmatter.value.lastUpdated === false) return false
   return !!timestamp.value
 })
-const dateStr = computed(() => timestamp.value ? new Date(timestamp.value).toLocaleDateString(lang.value) : '')
+const dateStr = computed(() => timestamp.value ? new Date(timestamp.value).toLocaleDateString(locale.value) : '')
 </script>
 
 <template>
