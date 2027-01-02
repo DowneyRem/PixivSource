@@ -7,9 +7,8 @@ import { fileURLToPath } from 'node:url'
 import {
     collectDevPageRoutes,
     isPageRoutesRequest,
-    pageSourceExclude,
-    pageSourceRewrites,
 } from '../.vitepress/pageRoutesDevPlugin.ts'
+import { pageSourceExclude, pageSourceRewrites } from '../.vitepress/pageSource.ts'
 
 const docDir = fileURLToPath(new URL('..', import.meta.url))
 

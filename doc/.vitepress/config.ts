@@ -9,7 +9,8 @@ import { cnThemeConfig } from "./themeConfig"
 import { markdownConfig } from './markdownConfig'
 import { transformPageData } from './gitTime'
 import { getBuildEndHook } from './buildEndConfig'
-import { pageRoutesDevPlugin, pageSourceExclude, pageSourceRewrites } from './pageRoutesDevPlugin'
+import { pageRoutesDevPlugin } from './pageRoutesDevPlugin'
+import { pageSourceExclude, pageSourceRewrites } from './pageSource'
 import { transformSitemapItems } from './sitemapConfig'
 
 

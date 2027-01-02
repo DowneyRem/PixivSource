@@ -1,18 +1,7 @@
 import { relative, resolve } from 'node:path'
 import { resolvePages, type Plugin, type UserConfig } from 'vitepress'
+import { pageSourceExclude, pageSourceRewrites } from './pageSource.ts'
 import { getPageRoutes, pageRoutesFile } from './routesPlugin.ts'
-
-/** 和 config.ts 共用。开发时按这套规则扫描，路由才和构建用的页面一致。 */
-export const pageSourceExclude = [
-    '**/*Common*.md',
-    '**/*ReadMe*.md',
-    '**/*README*.md',
-    '**/*LICENSE*.md',
-]
-
-export const pageSourceRewrites: Record<string, string> = {
-    'zh-CN/:path*': ':path*',
-}
 
 const scanLogger = {
     info() {},
