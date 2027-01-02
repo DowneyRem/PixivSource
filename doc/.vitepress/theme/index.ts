@@ -10,6 +10,7 @@ import FriendLinkFooter from './components/FriendLinkFooter.vue'
 import NotFound from './components/NotFound.vue'
 import PwaUpdatePrompt from './components/PwaUpdatePrompt.vue'
 import UpdateTime from './components/UpdateTime.vue'
+import { shouldMountGiscus } from './utils/giscus'
 import './style/index.css'
 
 // 写在 Markdown 里的组件。外壳（页脚、返回顶部、更新时间）仍同步，因为每页都挂。
@@ -30,15 +31,8 @@ const SummaryYear = markdownComponent(() => import('./components/SummaryYear.vue
 const TeamGroups = markdownComponent(() => import('./components/TeamGroups.vue'))
 const GiscusComments = markdownComponent(() => import('./components/GiscusComments.vue'))
 
-const shouldMountGiscus = (frontmatter: { layout?: string; comment?: unknown }) => {
-    if (frontmatter.layout === 'home') return false
-    if (frontmatter.comment === false) return false
-    return true
-}
 
-// ─────────────────────────────────────────────
 // 彩虹背景动画（仅客户端）
-// ─────────────────────────────────────────────
 let homePageStyle: HTMLStyleElement | undefined
 
 const isHomePage = (relativePath?: string) =>

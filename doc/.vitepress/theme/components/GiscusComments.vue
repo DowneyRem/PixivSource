@@ -2,6 +2,7 @@
 import Giscus, { type AvailableLanguage, type Repo, type Theme } from '@giscus/vue'
 import { useData, useRoute } from 'vitepress'
 import { computed } from 'vue'
+import { shouldMountGiscus } from '../utils/giscus'
 
 const REPO: Repo = 'DowneyRem/PixivSource'
 const REPO_ID = 'MDEwOlJlcG9zaXRvcnkzNTQyNDk4OTc='
@@ -28,10 +29,7 @@ const getGiscusDiscussionTerm = (pathname: string): string => {
 const { frontmatter, isDark, lang } = useData()
 const route = useRoute()
 
-const visible = computed(() => {
-    if (frontmatter.value.layout === 'home') return false
-    return frontmatter.value.comment === undefined || Boolean(frontmatter.value.comment)
-})
+const visible = computed(() => shouldMountGiscus(frontmatter.value))
 
 const term = computed(() => {
     const routePath = route.path
